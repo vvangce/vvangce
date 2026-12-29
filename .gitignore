@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.svg.tmp
+*.json.tmp
+*.md.tmp
+.DS_Store

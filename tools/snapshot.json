@@ -1,0 +1,91 @@
+{
+  "pins": [
+    "vvangce/step-by-step",
+    "vvangce/house-price-prediction-web"
+  ],
+  "activity": {
+    "first": "2025-12-28",
+    "last": "2026-12-29",
+    "days": {
+      "2026-06-23": [
+        1,
+        1
+      ],
+      "2026-07-09": [
+        1,
+        1
+      ],
+      "2026-07-14": [
+        1,
+        1
+      ],
+      "2026-10-12": [
+        1,
+        1
+      ],
+      "2026-10-15": [
+        1,
+        1
+      ],
+      "2026-10-16": [
+        1,
+        1
+      ],
+      "2026-10-19": [
+        3,
+        3
+      ],
+      "2026-11-27": [
+        1,
+        1
+      ],
+      "2026-12-24": [
+        2,
+        2
+      ],
+      "2026-12-25": [
+        5,
+        4
+      ],
+      "2026-12-28": [
+        2,
+        2
+      ]
+    },
+    "commits": [
+      {
+        "repository": "house-price-prediction-web",
+        "count": 7,
+        "since": "2026-12-01",
+        "until": "2026-12-30"
+      },
+      {
+        "repository": "step-by-step",
+        "count": 2,
+        "since": "2026-12-01",
+        "until": "2026-12-30"
+      }
+    ]
+  },
+  "languages": {
+    "house-price-prediction-web": {
+      "Jupyter Notebook": 426621,
+      "CSS": 33141,
+      "HTML": 28357,
+      "JavaScript": 5763,
+      "Python": 5708,
+      "Makefile": 1382,
+      "Dockerfile": 200
+    },
+    "long-video-generate": {
+      "Python": 4005782,
+      "HTML": 1309866,
+      "JavaScript": 355741,
+      "TypeScript": 327911,
+      "CSS": 42932,
+      "Shell": 34403,
+      "Makefile": 7365
+    }
+  },
+  "language_date": "2026-12-29"
+}

@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.svg text eol=lf
+tools/lettering.json linguist-generated=true
+assets/** linguist-generated=true
