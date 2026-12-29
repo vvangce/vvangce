@@ -5,7 +5,7 @@
     python tools/refresh.py --pins-only      synchronize public repository pins
     python tools/refresh.py --offline        render the saved snapshot again
 
-This program never commits or pushes. PDF example counts are reviewed by hand.
+This program never commits or pushes. Transcribed source sizes are kept locally.
 """
 import argparse
 import datetime as dt
@@ -23,7 +23,7 @@ from urllib.request import Request, urlopen
 from xml.etree import ElementTree
 
 sys.dont_write_bytecode = True
-from graphics import draw_calendar, draw_languages, draw_activity, draw_notes
+from graphics import draw_calendar, draw_languages, draw_activity
 from pins import read_pins, render_pins
 
 TOOL = Path(__file__).resolve().parent
@@ -33,7 +33,8 @@ NOTES = TOOL / "algorithm-notes.json"
 USER = "vvangce"
 URL = "https://github.com/" + USER
 API = "https://api.github.com"
-EXCLUDE = {USER, "step-by-step"}
+NOTES_REPO = "step-by-step"
+EXCLUDE = {USER, NOTES_REPO}  # The notes contribute only the transcribed source bytes.
 NAME = re.compile(r"[A-Za-z0-9._-]+")
 
 
@@ -157,25 +158,43 @@ def replace_section(text, tag, contents):
     return text.split(before)[0] + before + "\n" + contents + "\n" + after + text.split(after)[1]
 
 
-def build(data):
-    activity = data["activity"]
-    repos = data["languages"]
-    notes = json.loads(NOTES.read_text(encoding="utf-8"))
-    if not notes["source"].startswith(URL+"/step-by-step/blob/"):
-        raise ValueError("Invalid algorithm notes link")
+def language_totals(repos, notes):
+    """Combine separate byte sources at render time, leaving the API snapshot untouched."""
     amounts = Counter()
     for name, stats in repos.items():
-        if name.lower() in EXCLUDE or not NAME.fullmatch(name):
+        if name.lower() in EXCLUDE or not NAME.fullmatch(name) or not stats:
             raise ValueError("Unexpected repository in language data")
         if any(type(n) is not int or n <= 0 for n in stats.values()):
             raise ValueError("Invalid source byte count")
         amounts.update(stats)
     if not amounts:
         raise ValueError("Language snapshot is empty.")
-    for tally in (*notes["examples"].values(), notes["common_c_cpp"]):
-        if not tally or any(not 1 <= int(p) <= notes["pages"] or type(n) is not int or n <= 0
-                            for p, n in tally.items()):
-            raise ValueError("Check the per-page counts in algorithm-notes.json.")
+    if not notes["source"].startswith(f"{URL}/{NOTES_REPO}/blob/") or not notes["bytes"]:
+        raise ValueError("Invalid source for transcribed code.")
+    seen = set()
+    for language, files in notes["bytes"].items():
+        if not language or not files:
+            raise ValueError("Missing language or source sizes in algorithm-notes.json.")
+        for filename, size in files.items():
+            match = re.fullmatch(r"p(\d{3})-(\d{2})\.([a-z0-9]+)", filename)
+            if not match or not 1 <= int(match[1]) <= notes["pages"] or int(match[2]) < 1:
+                raise ValueError("Invalid page or snippet number in " + filename)
+            block = (match[1], match[2])
+            if block in seen or type(size) is not int or size <= 0:
+                raise ValueError("Duplicate snippet or invalid byte size in " + filename)
+            if {"cpp": "C++", "c": "C"}.get(match[3], language) != language:
+                raise ValueError("Language does not match " + filename)
+            seen.add(block)
+            amounts[language] += size
+    return amounts
+
+
+def build(data):
+    activity = data["activity"]
+    repos = data["languages"]
+    notes = json.loads(NOTES.read_text(encoding="utf-8"))
+    amounts = language_totals(repos, notes)
+    source_count = len(set(repos) | {NOTES_REPO})
     result = {}
     for lang, readme in [("zh", "README.md"), ("en", "README.en.md")]:
         lines = []
@@ -199,8 +218,7 @@ def build(data):
             target = f"{URL}/{repo}/commits?author={USER}&since={date_a}&until={date_b}"
             insert(f"commits-{i+1}", target, draw_activity(activity, lang, i))
         insert("languages", URL + "?tab=repositories&type=source",
-               draw_languages(amounts, len(repos), lang, notes["examples"]))
-        insert("algorithm", notes["source"], draw_notes(notes, lang))
+               draw_languages(amounts, source_count, lang))
         md = ROOT / readme
         pins = render_pins(ROOT, result, data["pins"], lang)
         text = replace_section(md.read_text(encoding="utf-8"), "pins", pins)

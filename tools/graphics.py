@@ -257,122 +257,84 @@ PIGMENTS = ("#c76543", "#526e78", "#dda356", "#819476", "#997187", "#94aeb2",
 
 
 def percent(ratio):
-    if ratio < .001:
-        return "<0.1%"
-    if .9995 < ratio < 1:
-        return ">99.9%"
-    return f"{ratio*100:.1f}%"
+    if ratio < .0001:
+        return "<0.01%"
+    if .99995 < ratio < 1:
+        return ">99.99%"
+    return f"{ratio*100:.2f}%"
 
 
-def ring(panel, series, y, height, sources):
-    # Angles represent bytes, including the very small trailing slices.
+def ring(series):
+    """Use unrounded byte fractions. Thin separators never enlarge small slices."""
     start = -math.pi / 2
-    pieces = []
-    for _, ratio, color in series:
-        stop = start + math.tau*ratio
+    pieces, lines = [], []
+    for i, (_, ratio, color) in enumerate(series):
         if ratio == 1:
-            pieces.append(f'<circle r="67" fill="none" stroke="{color}" stroke-width="20"/>')
-        else:
-            gap = min(.012, .035*math.tau*ratio)
-            a, b = start+gap, stop-gap
-            path = (f'M{67*math.cos(a):.5f} {67*math.sin(a):.5f} '
-                    f'A67 67 0 {int(b-a > math.pi)} 1 {67*math.cos(b):.5f} {67*math.sin(b):.5f}')
-            pieces.append(f'<path d="{path}" stroke="{color}" fill="none" stroke-width="20"/>')
+            return f'<circle r="67" fill="none" stroke="{color}" stroke-width="20"/>'
+        stop = start + math.tau*ratio
+        x, y = math.cos(start), math.sin(start)
+        path = (f'M{67*x:.6f} {67*y:.6f} '
+                f'A67 67 0 {int(ratio > .5)} 1 {67*math.cos(stop):.6f} {67*math.sin(stop):.6f}')
+        pieces.append(f'<path d="{path}" stroke="{color}" fill="none" stroke-width="20"/>')
+        width = min(1.6, min(ratio, series[i-1][1])*math.tau*67*.1)
+        if width >= .25:
+            lines.append(f'<path d="M{56*x:.4f} {56*y:.4f}L{78*x:.4f} {78*y:.4f}" '
+                         f'stroke="{PAPER}" stroke-width="{width:.3f}"/>')
         start = stop
-    pieces.append(f'<circle r="51" fill="none" stroke="{LINE}" stroke-width="1"/>')
-    pieces.append(panel.label(sources, 0, -2, 18.3, INK, "center", limit=84))
-    pieces.append(panel.label("按字节" if panel.zh else "by bytes", 0, 20, 13.5, MUTED, "center"))
-    return box("".join(pieces), "0", y, "26%", height,
-               'viewBox="-79 -79 158 158" preserveAspectRatio="xMidYMid meet"')
+    return "".join(pieces + lines)
 
 
-def bar(series, y=44, x="0", w="100%", key="bar"):
-    items = [f'<defs><clipPath id="{key}"><rect width="100%" height="9" rx="4.5"/></clipPath></defs>']
-    offset = 0
-    for _, ratio, color in series:
-        items.append(f'<rect width="{ratio*100:.7f}%" height="9" x="{offset*100:.7f}%" fill="{color}"/>')
-        offset += ratio
-    return box(f'<g clip-path="url(#{key})">'+"".join(items)+'</g>', x=x, y=y, width=w, height=9)
-
-
-def draw_languages(amounts, source_count, lang, note_languages):
+def draw_languages(amounts, source_count, lang):
     zh = lang == "zh"
     panel = Panel(zh)
     title = "语言分布" if zh else "Languages"
     sources = f"{source_count} 个仓库" if zh else f"{source_count} repo" + ("s" if source_count != 1 else "")
     metric = "按字节" if zh else "by bytes"
-    all_count = len(set(amounts).union(note_languages))
-    header = f"共 {all_count} 种语言" if zh else f"{all_count} languages"
-    panel.heading("languages", title, header, header if zh else f"{all_count} total", 26)
+    n = len(amounts)
+    header = f"共 {n} 种语言" if zh else f"{n} languages"
+    panel.heading("languages", title, header, header if zh else f"{n} total", 26)
     total = sum(amounts.values())
     ordered = sorted(amounts.items(), key=lambda entry: (-entry[1], entry[0]))
     series = [(name, count/total, PIGMENTS[i % len(PIGMENTS)]) for i, (name, count) in enumerate(ordered)]
-    n = len(series)
-    height = max(208, 4 * math.ceil((80 + 17.7*n) / 4))
-    panel.css.append(switch("wheel", "stack", 604))
+    height = max(208, 4 * math.ceil((96 + 16.5*n) / 4))
+    panel.css.append(".mid,.stack{display:none}"
+                     "@media(max-width:604px){.wheel{display:none}.mid{display:inline}}"
+                     "@media(max-width:339px){.mid{display:none}.stack{display:inline}}")
     middle = (height+40)/2
     wheel_h = min(158, height-68)
-    wide = [ring(panel, series, middle-wheel_h/2, wheel_h, sources)]
-    small = [panel.label(sources, 0, 57, 12.5, MUTED), end(panel.label(metric, 0, 57, 12.5, MUTED, "right")),
-             bar(series, 48, "28%", "44%")]
+    panel.items.append('<defs><g id="donut">'+ring(series)+'</g></defs>')
+    disc = '<use xlink:href="#donut"/>'
+    view = 'viewBox="-79 -79 158 158" preserveAspectRatio="xMidYMid meet"'
+    chart = disc + f'<circle r="51" fill="none" stroke="{LINE}" stroke-width="1"/>'
+    chart += panel.label(sources, 0, -2, 18.3, INK, "center", limit=84)
+    chart += panel.label(metric, 0, 20, 13.5, MUTED, "center")
+    wide = [box(chart, "0", middle-wheel_h/2, "26%", wheel_h, view)]
+    mid_chart = box(chart, "0", middle-wheel_h/2, "32%", wheel_h, view)
+    mid = []
+    small = [panel.label(sources, 0, 65, 12.8, MUTED),
+             box(disc, "33%", 40, "34%", 42, view),
+             end(panel.label(metric, 0, 65, 12.8, MUTED, "right"))]
     cols = 2 if n > 4 else 1
     rows = math.ceil(n/cols)
     pitch = min(31, (height-75)/rows)
-    phone_pitch = min(28, (height-81)/n)
+    mid_pitch = min(29, (height-64)/n)
+    phone_pitch = min(25, (height-96)/n)
     for idx, (name, ratio, color) in enumerate(series):
         col, row = divmod(idx, rows)
         y = middle + (row-(rows-1)/2)*pitch
         value = percent(ratio)
         marker = f'<circle cx="5" cy="{y:g}" r="4.5" fill="{color}"/>'
-        label = box(panel.label(name, 0, 16, 15.7), "7.8%", y-11.5, "65%", 24,
+        label = box(panel.label(name, 0, 16, 15.7), "7.8%", y-11.5, "61%", 24,
                     f'viewBox="0 0 {measure(name, 15.7)+2:g} 23" preserveAspectRatio="xMinYMid meet"')
         entry = marker + label + end(panel.label(value, -.5, y+4.8, 14.4, MUTED, "right"))
         wide.append(box(entry, f"{31+col*36.7:.1f}%", width="32.3%" if cols == 2 else "63%"))
-        sy = (height+52)/2 + (idx-(n-1)/2)*phone_pitch
-        small.append(f'<circle cx="4" cy="{sy:g}" r="3.8" fill="{color}"/>')
-        small.append(panel.label(name, 16, sy+4.5, 13.8, limit=140))
-        small.append(end(panel.label(value, -.4, sy+4.4, 13.4, MUTED, "right")))
-    panel.items.append(wrap(group("".join(wide), "wheel")+group("".join(small), "stack")))
+        for target, sy in ((mid, middle + (idx-(n-1)/2)*mid_pitch),
+                           (small, (height+70)/2 + (idx-(n-1)/2)*phone_pitch)):
+            target.append(f'<circle cx="4" cy="{sy:g}" r="3.8" fill="{color}"/>')
+            target.append(panel.label(name, 16, sy+4.5, 13.8, limit=121))
+            target.append(end(panel.label(value, -.4, sy+4.4, 13.4, MUTED, "right")))
+    panel.items.append(wrap(group("".join(wide), "wheel")
+                            + group(mid_chart+box("".join(mid), "37%", width="63%"), "mid")
+                            + group("".join(small), "stack")))
     legend = ", ".join(f"{s} {percent(r)}" for s, r, _ in series)
     return panel.finish(height, f"{title} · {header} · {sources} · {metric} · {legend}")
-
-
-def draw_notes(notes, lang):
-    """Count reviewed examples independently of the GitHub byte percentages."""
-    zh = lang == "zh"
-    panel = Panel(zh)
-    counts = [(name, sum(notes["examples"][name].values())) for name in ("C++", "C")]
-    counts.append(("C/C++ 通用" if zh else "C/C++ shared", sum(notes["common_c_cpp"].values())))
-    total = sum(n for _, n in counts)
-    colors = ("#bc6949", "#536f7c", "#d4b389")
-    series = [(s, n/total, colors[i]) for i, (s, n) in enumerate(counts)]
-    title = "算法笔记" if zh else "Algorithm notes"
-    body = f"{total} 组示例" if zh else f"{total} examples"
-    book = ('<g transform="translate(0 8) scale(.8)" fill="none" stroke="#ad5336" '
-            'stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'
-            '<path d="M1.6 4.5Q7 2.8 12 6q5-3.2 10.4-1.5v15Q17.2 17.8 12 21q-5.2-3.2-10.4-1.5zM12 6v15"/>'
-            '<path d="M16 4v7l1.8-1.3 1.7 1.1V3.8" fill="#cb7550" stroke="none"/></g>')
-    head = book + panel.label(title if zh else "Algorithms", 25, 22.8, 14.8 if zh else 15, INK)
-    head += end(panel.label(body, -18, 22, 13.2, MUTED, "right") + arrow(-11, 13))
-    panel.css.append(switch("desk", "palm", 644))
-
-    def legend(small):
-        row = []
-        for i, (name, value) in enumerate(counts):
-            text = f"{name}  {value}" if small else f"{name}   {value}" + (" 组" if zh else "")
-            size = (12.35 if zh else 12.1) if small else 14.9
-            x = (0, 31, 100)[i] if small else (0, 37, 100)[i]
-            w = measure(text, size)+14
-            offset = -w if i == 2 else 0
-            dot = f'<circle cx="{offset+4:g}" cy="12" r="3.8" fill="{colors[i]}"/>'
-            row.append(box(dot+panel.label(text, offset+13, 16.7, size, INK), f"{x}%", width=1))
-        return "".join(row)
-
-    left = book + panel.label(title, 25, 23.2, 15.2, INK) + arrow(37+measure(title, 15.2), 14)
-    left += panel.label(body, 25, 47.5, 13.2, MUTED)
-    desktop = box(left, y=7) + bar(series, 20, "31%", "69%", "long")
-    desktop += box(legend(False), "31%", 36, "69%", 22)
-    mobile = head + bar(series, 34, key="compact") + box(legend(True), y=48, height=22)
-    panel.items.append(wrap(group(desktop, "desk")+group(mobile, "palm")))
-    legend_text = ", ".join(f"{k} {n}" for k, n in counts)
-    return panel.finish(84, f"{title} · {body} · {legend_text}")
