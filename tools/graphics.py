@@ -118,10 +118,11 @@ class Panel:
         return "\n".join(result), height, desc
 
 
-def draw_calendar(activity, lang):
+def draw_calendar(activity, lang, as_of=None):
     zh = lang == "zh"
     panel = Panel(zh)
     first, last = (dt.date.fromisoformat(activity[k]) for k in ("first", "last"))
+    today = dt.date.fromisoformat(as_of) if as_of else last
     start = first - dt.timedelta(days=(first.weekday()+1) % 7)
     weeks = (last - start).days // 7 + 1
     days = activity["days"]
@@ -156,7 +157,7 @@ def draw_calendar(activity, lang):
                 relative_width = measure(label, font) / (2.14 if small else 1)
                 pos = min(x, margin+cols*xstep-relative_width-.6)
                 if pos > label_until:
-                    current = (sunday.year, sunday.month) == (last.year, last.month)
+                    current = (sunday.year, sunday.month) == (today.year, today.month)
                     text = panel.label(label, 0 if small else pos, y0-(4.5 if small else 8),
                                        font, CLAY if current else MUTED)
                     labels.append(box(text, f"{pos:g}%", width=1) if small else text)
@@ -169,10 +170,10 @@ def draw_calendar(activity, lang):
                 count, level = days.get(iso, (0, 0))
                 y = y0+row*ystep
                 outline = (f' stroke="{CLAY}" stroke-width="{.85 if small else 1.35}"'
-                           if day == last else "")
+                           if day == today else "")
                 px = f"{x:g}%" if small else f"{x:g}"
                 tiles.append(f'<rect x="{px}" y="{y:g}" width="{side}" height="{side}" '
-                             f'rx="{1.22 if small else 2.2}" fill="{LEVELS[level]}"{outline}>'
+                             f'rx="{1.22 if small else 2.2}" fill="{LEVELS[level] if day <= today else "#f2efe6"}"{outline}>'
                              f'<title>{iso} · {count}</title></rect>')
         return "".join(labels+tiles), margin+cols*xstep, y0+7*ystep
 
@@ -208,26 +209,16 @@ def commit_label(n, zh):
     return f"{n:,} commit" + ("" if n == 1 else "s")
 
 
-def draw_activity(activity, lang, index=None):
+def draw_activity(activity, lang, index):
     zh = lang == "zh"
     panel = Panel(zh)
     records = activity["commits"]
-    month = dt.date.fromisoformat(activity["last"])
-    if index is None:
-        total = sum(record["count"] for record in records)
-        title = "近期动态" if zh else "Activity"
-        prefix = f"{month.year} 年 {month.month} 月" if zh else f"{calendar.month_abbr[month.month]} {month.year}"
-        meta = f"{prefix} · {commit_label(total, zh)}"
-        brief = f"{month.month} 月 · {total} 次提交" if zh else f"{calendar.month_abbr[month.month]} · {commit_label(total, zh)}"
-        panel.heading("activity", title, meta, brief, 21)
-        return panel.finish(40, f"{title} · {meta}")
-
     record = records[index]
     name, n = record["repository"], record["count"]
     label = commit_label(n, zh)
     panel.css += [switch("normal", "short", 411), "@media(max-width:532px){.tracks{display:none}}"]
     top = 20 if index == 0 else 0
-    bottom = 20 if index == min(len(records), 4)-1 else 40
+    bottom = 20 if index == len(records)-1 else 40
     timeline = (f'<path d="M9.5 {top}V{bottom}" stroke="#d8cbba" stroke-width="1.2"/>'
                 f'<path d="M2.5 20h14" stroke="{CLAY}" stroke-width="1.4" stroke-linecap="round"/>'
                 f'<circle cx="9.5" cy="20" r="3.7" fill="{PAPER}" stroke="{CLAY}" stroke-width="1.5"/>')
@@ -242,7 +233,7 @@ def draw_activity(activity, lang, index=None):
         f'<path d="M{-right_edge-(marks-1-i)*7:g} 25.5l3-11" stroke="{("#c86d49" if i < filled else "#e4dccf")}" '
         'stroke-width="3.5" stroke-linecap="round"/>' for i in range(marks))
     wide += group(end(bars), "tracks")
-    longest = max(measure(entry["repository"], 15.6) for entry in records[:4])
+    longest = max(measure(entry["repository"], 15.6) for entry in records)
     small = box(panel.label(name, 0, 15, 15.6, INK), "11%", 8, "70%", 24,
                 f'viewBox="0 0 {longest+2:g} 22" preserveAspectRatio="xMinYMid meet"')
     small += end(panel.label(f"×{n}", -17, 24, 13.3, MUTED, "right", limit=24))

@@ -73,13 +73,13 @@ def folder(slug):
            '</g>')
     w = min(measure(label, 18.2), 206)
     row = art+panel.label(label, 58, 28, 18.2, limit=w)+arrow(68+w, 18)
-    panel.items.append(group(box(row, "6%", 13, "88%", 50,
+    panel.items.append(group(box(row, "6%", 9, "88%", 42,
                                  f'viewBox="0 -2 {80+w:g} 47"'), "row"))
-    stack = box(art, "15%", 4, "70%", 34, 'viewBox="0 0 51 41"')
-    stack += box(panel.label(label, 0, 16, 15.8), "5%", 39, "90%", 25,
+    stack = box(art, "15%", 2, "70%", 26, 'viewBox="0 0 51 41"')
+    stack += box(panel.label(label, 0, 16, 15.8), "5%", 30, "90%", 21,
                  f'viewBox="0 0 {measure(label, 15.8)+2:g} 24"')
     panel.items.append(group(stack, "stack"))
-    return panel.finish(80, slug)[0]
+    return panel.finish(60, slug)[0]
 
 
 def render_pins(root, result, repos, lang):
@@ -99,6 +99,6 @@ def render_pins(root, result, repos, lang):
                 result[root/asset] = folder(slug)
                 title = slug
             links.append(f'<a href="https://github.com/{slug}"><img align="top" src="./{asset}" '
-                         f'width="{100//len(pair)}%" height="80" alt="{escape(title)} ↗"></a>')
-        rows.append("".join(links)+"<br>")
+                         f'width="{90//len(pair)}%" height="60" alt="{escape(title)} ↗"></a>')
+        rows.append("".join(links)+"&emsp;<br>")
     return "\n".join(rows)

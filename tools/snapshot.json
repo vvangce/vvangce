@@ -87,5 +87,193 @@
       "Makefile": 7365
     }
   },
-  "language_date": "2026-12-29"
+  "language_date": "2026-12-29",
+  "history": {
+    "years": {
+      "2026": {
+        "first": "2026-01-01",
+        "last": "2026-12-31",
+        "days": {
+          "2026-06-23": [
+            1,
+            1
+          ],
+          "2026-07-09": [
+            1,
+            1
+          ],
+          "2026-07-14": [
+            1,
+            1
+          ],
+          "2026-10-12": [
+            1,
+            1
+          ],
+          "2026-10-15": [
+            1,
+            1
+          ],
+          "2026-10-16": [
+            1,
+            1
+          ],
+          "2026-10-19": [
+            3,
+            3
+          ],
+          "2026-11-27": [
+            1,
+            1
+          ],
+          "2026-12-24": [
+            2,
+            2
+          ],
+          "2026-12-25": [
+            5,
+            4
+          ],
+          "2026-12-28": [
+            2,
+            2
+          ]
+        }
+      },
+      "2025": {
+        "first": "2025-01-01",
+        "last": "2025-12-31",
+        "days": {}
+      },
+      "2024": {
+        "first": "2024-01-01",
+        "last": "2024-12-31",
+        "days": {}
+      },
+      "2023": {
+        "first": "2023-01-01",
+        "last": "2023-12-31",
+        "days": {}
+      },
+      "2022": {
+        "first": "2022-01-01",
+        "last": "2022-12-31",
+        "days": {
+          "2022-09-05": [
+            1,
+            4
+          ]
+        }
+      }
+    },
+    "months": {
+      "2026-12": {
+        "commits": [
+          {
+            "repository": "house-price-prediction-web",
+            "count": 7,
+            "since": "2026-12-01",
+            "until": "2026-12-30"
+          },
+          {
+            "repository": "step-by-step",
+            "count": 2,
+            "since": "2026-12-01",
+            "until": "2026-12-30"
+          }
+        ],
+        "events": [],
+        "count": 9
+      },
+      "2026-11": {
+        "commits": [
+          {
+            "repository": "step-by-step",
+            "count": 1,
+            "since": "2026-11-01",
+            "until": "2026-12-01"
+          }
+        ],
+        "events": [],
+        "count": 1
+      },
+      "2026-10": {
+        "commits": [
+          {
+            "repository": "house-price-prediction-web",
+            "count": 1,
+            "since": "2026-10-01",
+            "until": "2026-11-01"
+          },
+          {
+            "repository": "step-by-step",
+            "count": 1,
+            "since": "2026-10-01",
+            "until": "2026-11-01"
+          }
+        ],
+        "events": [
+          {
+            "type": "created",
+            "repo": "step-by-step",
+            "day": 19
+          },
+          {
+            "type": "created",
+            "repo": "LW-DETR",
+            "day": 16
+          },
+          {
+            "type": "created",
+            "repo": "codex",
+            "day": 15
+          },
+          {
+            "type": "created",
+            "repo": "Machine-Learning-Specialization",
+            "day": 12
+          }
+        ],
+        "count": 6
+      },
+      "2026-07": {
+        "commits": [],
+        "events": [
+          {
+            "type": "created",
+            "repo": "long-video-generate",
+            "day": 14
+          },
+          {
+            "type": "issue",
+            "repo": "vvangce/house-price-prediction-web",
+            "number": 1,
+            "day": 9
+          }
+        ],
+        "count": 2
+      },
+      "2026-06": {
+        "commits": [],
+        "events": [
+          {
+            "type": "first",
+            "repo": "house-price-prediction-web",
+            "day": 23
+          }
+        ],
+        "count": 1
+      },
+      "2022-09": {
+        "commits": [],
+        "events": [
+          {
+            "type": "joined",
+            "day": 5
+          }
+        ],
+        "count": 1
+      }
+    }
+  }
 }

@@ -14,16 +14,16 @@ import os
 import re
 import sys
 from collections import Counter
-from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
-from xml.etree import ElementTree
 
 sys.dont_write_bytecode = True
-from graphics import draw_calendar, draw_languages, draw_activity
+from graphics import draw_languages
+from timeline import ActivityViews
+from history import read_history
 from pins import read_pins, render_pins
 
 TOOL = Path(__file__).resolve().parent
@@ -116,14 +116,14 @@ class PublicActivity(HTMLParser):
                 "commits": commits}
 
 
-def read_activity():
+def read_activity(query=""):
     doc = PublicActivity()
-    source = fetch(URL + "?action=show&controller=profiles&tab=contributions&user_id=" + USER, True)
+    source = fetch(URL + "?action=show&controller=profiles&tab=contributions&user_id=" + USER + query, True)
     if 'id="js-contribution-activity"' not in source:
         raise ValueError("GitHub did not return its public activity feed.")
     doc.feed(source)
     doc.close()
-    return doc.result()
+    return doc.result(), source
 
 
 def read_languages():
@@ -190,35 +190,18 @@ def language_totals(repos, notes):
 
 
 def build(data):
-    activity = data["activity"]
     repos = data["languages"]
     notes = json.loads(NOTES.read_text(encoding="utf-8"))
     amounts = language_totals(repos, notes)
     source_count = len(set(repos) | {NOTES_REPO})
     result = {}
     for lang, readme in [("zh", "README.md"), ("en", "README.en.md")]:
-        lines = []
-
-        def insert(label, url, drawing):
-            svg, height, alt = drawing
-            ElementTree.fromstring(svg)
-            dest = f"assets/{lang}/{label}.svg"
-            result[ROOT / dest] = svg
-            text = escape(alt, quote=True)
-            lines.append(f'<a href="{escape(url, quote=True)}"><img align="top" src="./{dest}" '
-                         f'width="100%" height="{height}" alt="{text}"></a><br>')
-
-        insert("contributions", URL + "#js-contribution-activity-description", draw_calendar(activity, lang))
-        insert("activity", URL + "#js-contribution-activity", draw_activity(activity, lang))
-        for i, entry in enumerate(activity["commits"][:4]):
-            repo = entry["repository"]
-            if not NAME.fullmatch(repo):
-                raise ValueError("Invalid commit target")
-            date_a, date_b = (dt.date.fromisoformat(entry[k]) for k in ("since", "until"))
-            target = f"{URL}/{repo}/commits?author={USER}&since={date_a}&until={date_b}"
-            insert(f"commits-{i+1}", target, draw_activity(activity, lang, i))
-        insert("languages", URL + "?tab=repositories&type=source",
-               draw_languages(amounts, source_count, lang))
+        view = ActivityViews(ROOT, result, data, URL, lang)
+        chart = view.calendar("recent")
+        languages = view.image("languages",lambda: draw_languages(amounts,source_count,lang),
+                               URL+"?tab=repositories&type=source")
+        lines = [chart+"<br>", languages+"&emsp;", view.activity()]
+        view.write_years()
         md = ROOT / readme
         pins = render_pins(ROOT, result, data["pins"], lang)
         text = replace_section(md.read_text(encoding="utf-8"), "pins", pins)
@@ -238,7 +221,9 @@ def main():
     snapshot = json.loads(DATA.read_text(encoding="utf-8"))
     if not args.offline:
         if not args.pins_only:
-            snapshot["activity"] = read_activity()
+            activity, source = read_activity()
+            snapshot["activity"] = activity
+            snapshot["history"] = read_history(activity, source, read_activity, USER)
         if not args.activity_only:
             snapshot["pins"] = read_pins(fetch(URL))
         if not args.activity_only and not args.pins_only:
