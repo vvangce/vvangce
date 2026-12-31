@@ -162,11 +162,10 @@ def heading(zh):
     p = Panel(zh)
     label = "技术栈" if zh else "Tech stack"
     legend = "表示已连接到" if zh else "Linked to"
-    # Our left section excludes the wordmark plus the right 5% margin.
-    # Solve the original inset from its remaining width: (width + name) / 19.
+    # The linked wordmark and arrow take the last segment plus the right margin.
+    # Solve the original inset from the remaining width: (width + link) / 19.
     def layout(size, font, inset, gap=14):
-        offset = 25 if size >= 15 else 19
-        scale = .74 if offset == 25 else .57
+        offset, scale = (25, .74) if size >= 15 else (19, .57) if size >= 13 else (16, .49)
         stop = round(offset + measure(label, size) + gap)
         icon = (f'<g transform="translate(.4 {22-12*scale:g}) scale({scale:g})" stroke="{CLAY}" '
                 f'stroke-width="1.8" stroke-linecap="round" fill="none" '
@@ -180,13 +179,13 @@ def heading(zh):
                 + _asterisk(x-7, 22, font/10) + p.label(legend, -2, 26.6, font, MUTED, "right"))
         return left(rule) + end(meta) + left(title)
     p.css.append('.regular,.small,.tiny{display:none}'
-                 '@media(max-width:260px){.wide{display:none}.regular{display:inline}}'
-                 '@media(max-width:200px){.regular{display:none}.small{display:inline}}'
-                 '@media(max-width:170px){.small{display:none}.tiny{display:inline}}')
-    p.items += [group(layout(15.4 if zh else 16.4, 13.5, 81), "wide"),
-                group(layout(15.4 if zh else 15.6, 12, 72, 10), "regular"),
-                group(layout(14.2 if zh else 13.9, 10.7, 64, 7), "small"),
-                group(layout(13.6 if zh else 11.7, 9.4, 59, 6), "tiny")]
+                 '@media(max-width:248px){.wide{display:none}.regular{display:inline}}'
+                 '@media(max-width:190px){.regular{display:none}.small{display:inline}}'
+                 '@media(max-width:166px){.small{display:none}.tiny{display:inline}}')
+    p.items += [group(layout(15.4 if zh else 16.4, 13.5, 95), "wide"),
+                group(layout(15.4 if zh else 15.6, 12, 85, 10), "regular"),
+                group(layout(14.2 if zh else 13.9, 10.7, 76, 7), "small"),
+                group(layout(12.6 if zh else 10.5, 9.3, 67, 4), "tiny")]
     return p.finish(44, label + " · * " + legend)
 
 
@@ -194,15 +193,18 @@ def source_label(zh):
     p = Panel(zh)
     name = "step-by-step"
     def word(size):
+        # Keep the raised link mark close to the name and legible on narrow screens.
+        scale = max(5, .46 * size) / 9
+        x = 2 + measure(name, size) + .2 * size
+        y = 26.6 - .7 * size
         return (p.label(name, 2, 26.6, size, MUTED)
-                + f'<path d="M2 30.6h{measure(name,size):g}" stroke="{MUTED}" '
-                  'stroke-opacity=".52" stroke-width=".75"/>')
+                + f'<g transform="translate({x:g} {y:g}) scale({scale:g})">{arrow(0, 0)}</g>')
     p.css.append('.regular,.small,.tiny{display:none}'
-                 '@media(max-width:94px){.wide{display:none}.regular{display:inline}}'
-                 '@media(max-width:83px){.regular{display:none}.small{display:inline}}'
-                 '@media(max-width:74px){.small{display:none}.tiny{display:inline}}')
+                 '@media(max-width:110px){.wide{display:none}.regular{display:inline}}'
+                 '@media(max-width:98px){.regular{display:none}.small{display:inline}}'
+                 '@media(max-width:85px){.small{display:none}.tiny{display:inline}}')
     p.items += [group(word(size), cls) for size, cls in
-                [(13.5, "wide"), (12, "regular"), (10.7, "small"), (9.6, "tiny")]]
+                [(13.5, "wide"), (12, "regular"), (10.7, "small"), (9.3, "tiny")]]
     return p.finish(44, name)
 
 
@@ -210,14 +212,14 @@ def stack_heading(view):
     """Keep the two images adjoining in GitHub's profile column at all sizes."""
     # GitHub strips custom page CSS. Both pictures use matching widths so that
     # every pair fills the same 90% row as the graphics above and below it.
-    widths = [(344, 29), (370, 26.5), (398, 24.5), (438, 24), (486, 22.5),
-              (537, 21.5), (617, 20.5), (712, 18.5), (767, 16),
-              (825, 21.5), (905, 20.5), (1000, 18.5), (1011, 16),
-              (1064, 18.5), (1159, 16)]
+    widths = [(344, 32.5), (438, 30.6), (537, 27.7),
+              (617, 25), (712, 22), (767, 19.25),
+              (825, 27.7), (905, 25), (1000, 22), (1011, 19.25),
+              (1064, 21), (1159, 19.25), (1228, 17.5)]
     def segment(key, draw, link=None):
         def width(n):
             return n if link else 90-n
-        html = view.image(key, lambda: draw(view.zh), link, width(14))
+        html = view.image(key, lambda: draw(view.zh), link, width(16))
         src = view.prefix + view.assets[key][0]
         sources = "".join(f'<source media="(max-width:{bp}px)" width="{width(w):g}%" '
                           f'height="44" srcset="{src}">' for bp, w in widths)

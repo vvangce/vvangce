@@ -104,7 +104,7 @@ def archive_back(zh):
     return p.finish(44, title)
 
 
-def trigger(key, count, zh, past=False, whole_year=False, archive=False, linked=False):
+def trigger(key, count, zh, past=False, whole_year=False, archive=False):
     p = Panel(zh)
     if past or archive:
         title = ("历年贡献" if zh else "Past years") if archive else ("更早动态" if zh else "Earlier activity")
@@ -131,12 +131,12 @@ def trigger(key, count, zh, past=False, whole_year=False, archive=False, linked=
     def label(compact):
         text = describe(compact)
         size = 12.4 if compact else 13.7
-        gap = 17 if linked else 1
+        gap = 1
         if compact:
             size = min(size, (200-offset-7-gap)*size/max(measure(text, size),1))
         width = measure(text, size) + gap + (8 if compact else 14)
         return end(f'<rect x="{-width:g}" y="12" width="{width+1:g}" height="21" fill="{PAPER}"/>'
-                   +p.label(text, -gap, 26.3, size, MUTED, "right")+(arrow(-10,17.5) if linked else ""))
+                   +p.label(text, -gap, 26.3, size, MUTED, "right"))
     content = left+line+group(label(False),"full")+group(label(True),"short")
     p.items.append(wrap(content))
     return p.finish(44, title+" · "+describe(False))
@@ -246,10 +246,32 @@ class ActivityViews:
         suffix = "" if is_recent else "/"+current
         chart = self.image("contributions"+suffix,
                            lambda: draw_calendar(data, self.lang, self.latest["last"]))
-        browse = self.image("years/browse",
-                            lambda: trigger(self.span, 0, self.zh, archive=True, linked=True),
-                            self.destination("README"))
-        return chart+"&emsp;<br>\n"+browse+"&emsp;"
+        heading = self.year_heading(anchor="years-index") + self.year_margin("heading")
+        rows = self.year_rows() + self.year_margin("list")
+        return chart+"&emsp;\n"+self.disclosure(heading, rows, expanded=False)
+
+    def year_margin(self, part):
+        """Keep the 16px margin under GitHub's native details on the same paper."""
+        # A floated strip at the end of the summary (and of the expanded list)
+        # paints the margin without introducing another line or hiding the marker.
+        # Allow for GitHub's 20px float padding on narrow screens. The paper
+        # covers 90% of the column, offset by half the trailing em space.
+        path = "assets/year-margin.svg"
+        src = self.prefix + path
+        widths = [(338, 91.5), (366, 92.2), (416, 92.9)]
+        sources = "".join(f'<source media="(max-width:{bp}px)" width="{width}%" '
+                          f'height="16" srcset="{src}">' for bp, width in widths)
+        def paper(width):
+            return f'rect{{x:{500/width:g}%;width:{9000/width:g}%}}'
+        style = paper(94)
+        for bp, width in reversed(widths):
+            limit = round((bp - 82) * width / 100) + 1
+            style += f'@media(max-width:{limit}px){{{paper(width)}}}'
+        self.files[self.root/path] = (
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="16">'
+            f'<style>{style}</style><rect height="16" transform="translate(-8 0)" fill="{PAPER}"/></svg>\n')
+        return (f'<a name="years-margin-{part}"><picture>{sources}'
+                f'<img align="left" src="{src}" width="94%" height="16" alt=""></picture></a>')
 
     def event(self, key, index, record):
         kind = record["type"]
@@ -314,19 +336,26 @@ class ActivityViews:
                               self.destination(page,not self.zh),40)
         return back+switcher
 
-    def write_years(self):
-        self.prefix = "../"
-        index = [self.year_nav("README"),
-                 self.image("years/index", lambda: trigger(self.span, 0, self.zh, archive=True)),
-                 self.image("years/months", lambda: months_header(self.zh))]
+    def year_heading(self, anchor=None):
+        return self.image("years/index", lambda: trigger(self.span, 0, self.zh, archive=True),
+                          anchor=anchor)
+
+    def year_rows(self):
+        # Resolve each link relative to the current README or annual page.
+        index = [self.image("years/months", lambda: months_header(self.zh))]
         for year in self.years:
             index.append(self.image("years/"+year,
                                     lambda:year_row(year,self.history["years"][year],self.zh),
                                     self.destination(year)))
         index.append(self.image("years/recent",lambda:rolling_link(self.latest,self.zh),
                                 self.destination("recent")))
+        return "&emsp;<br>\n".join(index) + "&emsp;"
+
+    def write_years(self):
+        self.prefix = "../"
+        index = [self.year_nav("README"), self.year_heading(), self.year_rows()]
         self.files[self.root/"years"/self.destination("README")] = (
-            '<div align="center">\n' + "&emsp;<br>\n".join(index) + "&emsp;\n</div>\n")
+            '<div align="center">\n' + "&emsp;<br>\n".join(index) + "\n</div>\n")
         for year in self.years:
             chart = self.calendar(year)
             keys = [k for k in self.keys if k[:4]==year and self.months[k]["count"]]

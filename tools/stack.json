@@ -378,7 +378,10 @@
             "LAN sharing"
           ],
           "terms": [
-            "NAS",
+            [
+              "NAS 存储共享",
+              "NAS storage sharing"
+            ],
             [
               "SMB 文件共享",
               "SMB file sharing"

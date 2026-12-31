@@ -137,7 +137,9 @@ def panel_markup(files, lang, years, standalone):
         chart = re.search(r'<a name="contributions[^"]*">(<img [^>]+>)</a>', doc)[1]
         charts.append(f'<div data-chart="{year}" align="center"{hidden}>{chart}</div>')
         if hist:
-            timeline = doc[doc.index("<details"):doc.rindex("</details>")+10]
+            # The calendar's year picker precedes the separate activity disclosure.
+            start = doc.rindex("<details", 0, doc.index('<a name="activity"'))
+            timeline = doc[start:doc.index("</details>", start)+len("</details>")]
             timelines.append(timeline.replace("<details", f'<details data-timeline="{year}"'+hidden, 1))
         else:
             # Recent activity is always visible. Only the older months fold.

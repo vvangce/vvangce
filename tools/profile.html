@@ -24,10 +24,8 @@
     article>div::before{content:"";position:absolute;z-index:-1;inset:0 auto 0 calc(5% - 8px);width:90%;border-radius:10px 10px 0 0;background:#f8f6ef}
     article img{max-width:100%;box-sizing:content-box}
     article{container-type:inline-size}
-    article>div{--repository:81px}
-    @container (max-width:400px){article>div{--repository:72px}}
-    @container (max-width:320px){article>div{--repository:64px}}
-    @container (max-width:276px){article>div{--repository:59px}}
+    /* Scale both halves of the legend together, leaving 4.5% beyond the link. */
+    article>div{--repository:clamp(67px,min(26.1%,10.5% + 50px),95px)}
     article img[data-file$="/stack/index.svg"]{width:calc(85.5% - var(--repository))}
     article img[data-file$="/stack-source.svg"]{width:calc(4.5% + var(--repository))}
     article a:hover img[data-file$="/stack-source.svg"]{filter:contrast(1.09)}
@@ -36,7 +34,8 @@
     article a:focus-visible img,article summary:focus-visible img{outline:2px solid #a74d34;outline-offset:-4px}
     article summary:focus-visible{outline:none}
     article summary{cursor:pointer}
-    article summary::marker{color:var(--hot)}
+    article summary::marker{color:var(--ink)}
+    article summary::-webkit-details-marker{color:var(--ink)}
     article summary:hover img{filter:brightness(.985)}
     article [data-year]{position:relative;display:inline-block;width:90%;vertical-align:top}
     article [data-year] img{display:block;width:100%}
