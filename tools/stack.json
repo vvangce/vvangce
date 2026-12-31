@@ -1,0 +1,529 @@
+{
+  "topics": [
+    {
+      "id": "development",
+      "title": [
+        "开发实践",
+        "Development Practices"
+      ],
+      "groups": [
+        {
+          "title": [
+            "开发底座",
+            "Dev platform"
+          ],
+          "terms": [
+            "Linux",
+            "VS Code",
+            "Git",
+            "Dev Containers"
+          ],
+          "single_line": true
+        },
+        {
+          "title": [
+            "虚拟化与容器",
+            "Virtualization & containers"
+          ],
+          "terms": [
+            "WSL",
+            "Docker",
+            "VMware",
+            "Windows Sandbox"
+          ]
+        },
+        {
+          "title": [
+            "包管理与分发",
+            "Packages & distribution"
+          ],
+          "terms": [
+            "pip",
+            "Docker Registry"
+          ],
+          "more": [
+            "npm",
+            "APT",
+            "RPM",
+            "WinGet"
+          ],
+          "more_before": "Docker Registry",
+          "single_line": true
+        },
+        {
+          "title": [
+            "构建与链接",
+            "Build & link"
+          ],
+          "terms": [
+            "Make",
+            "GCC",
+            "Maven",
+            "Vite",
+            "DLL"
+          ]
+        },
+        {
+          "title": [
+            "运行与调试",
+            "Run & debug"
+          ],
+          "terms": [
+            "Node.js",
+            "CPython"
+          ],
+          "more": [
+            [
+              "浏览器",
+              "Browser"
+            ],
+            "GDB",
+            [
+              "Python 调试",
+              "Python debugging"
+            ],
+            [
+              "浏览器调试器",
+              "Browser debugger"
+            ]
+          ],
+          "single_line": true,
+          "more_first": "GDB"
+        },
+        {
+          "title": [
+            "打包与发布",
+            "Package & release"
+          ],
+          "terms": [
+            "Electron",
+            "PyInstaller",
+            "Docker Compose"
+          ]
+        },
+        {
+          "title": [
+            "前端开发",
+            "Frontend"
+          ],
+          "terms": [
+            "JavaScript",
+            "Bootstrap",
+            "jQuery"
+          ],
+          "more": [
+            "React",
+            "AJAX",
+            "CSS",
+            "Layui",
+            "Animate.css"
+          ]
+        },
+        {
+          "title": [
+            "后端开发",
+            "Backend"
+          ],
+          "terms": [
+            "Flask",
+            "Jinja2"
+          ],
+          "more": [
+            [
+              "会话管理",
+              "Session management"
+            ]
+          ]
+        },
+        {
+          "title": [
+            "进程间通信",
+            "IPC"
+          ],
+          "terms": [
+            "Unix Domain Socket",
+            [
+              "共享内存",
+              "Shared memory"
+            ]
+          ],
+          "more": [
+            [
+              "管道",
+              "Pipes"
+            ],
+            [
+              "信号量",
+              "Semaphores"
+            ]
+          ]
+        },
+        {
+          "title": [
+            "Web 通信",
+            "Web messaging"
+          ],
+          "terms": [
+            "HTTP",
+            "WebSocket",
+            "Webhook"
+          ],
+          "more": [
+            [
+              "长短轮询",
+              "Long and short polling"
+            ],
+            "HTTP Keep-Alive",
+            [
+              "HTTP 回调",
+              "HTTP callbacks"
+            ],
+            "URI Scheme",
+            "SSE"
+          ]
+        },
+        {
+          "title": [
+            "数据库",
+            "Databases"
+          ],
+          "terms": [
+            "MySQL"
+          ]
+        },
+        {
+          "title": [
+            "自动化",
+            "Automation"
+          ],
+          "terms": [
+            "Ansible",
+            "Selenium WebDriver",
+            "ChromeDriver"
+          ],
+          "single_line": true
+        },
+        {
+          "title": [
+            "灾备",
+            "Disaster recovery"
+          ],
+          "terms": [
+            "Veeam",
+            "OneDrive"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "infrastructure",
+      "title": [
+        "网络通信",
+        "Networking"
+      ],
+      "groups": [
+        {
+          "title": [
+            "远程接入与代理",
+            "Remote access"
+          ],
+          "terms": [
+            "SSH",
+            "RDP",
+            [
+              "SSH 多路复用",
+              "SSH multiplexing"
+            ],
+            [
+              "隧道",
+              "Tunneling"
+            ],
+            [
+              "本地端口转发",
+              "Local port forwarding"
+            ]
+          ]
+        },
+        {
+          "title": [
+            "内网穿透",
+            "Traversal"
+          ],
+          "terms": [
+            "P2P",
+            [
+              "公网中继",
+              "Public relay"
+            ],
+            [
+              "SSH 反向端口转发",
+              "Reverse SSH port forwarding"
+            ],
+            [
+              "NAT 打洞",
+              "NAT hole punching"
+            ]
+          ],
+          "more": [
+            "ICE",
+            "STUN",
+            "TURN",
+            [
+              "虚拟组网",
+              "Overlay networking"
+            ]
+          ]
+        },
+        {
+          "title": [
+            "二层交换",
+            "L2 switching"
+          ],
+          "terms": [
+            "VLAN",
+            "Trunk",
+            [
+              "Docker 桥接网络",
+              "Docker bridge network"
+            ]
+          ]
+        },
+        {
+          "title": [
+            "三层路由",
+            "L3 routing"
+          ],
+          "terms": [
+            [
+              "三层交换",
+              "Layer 3 switching"
+            ],
+            "OSPF"
+          ],
+          "more": [
+            [
+              "DHCP 中继",
+              "DHCP relay"
+            ],
+            [
+              "静态路由",
+              "Static routing"
+            ],
+            [
+              "单臂路由",
+              "Router-on-a-stick"
+            ],
+            "SVI",
+            "VLSM"
+          ],
+          "single_line": true
+        },
+        {
+          "title": [
+            "地址转换",
+            "NAT"
+          ],
+          "terms": [
+            "SNAT",
+            "DNAT",
+            "CGNAT",
+            "PAT"
+          ],
+          "more": [
+            [
+              "端口映射",
+              "Port mapping"
+            ]
+          ]
+        },
+        {
+          "title": [
+            "网络编程",
+            "Sockets"
+          ],
+          "terms": [
+            "TCP Socket",
+            "UDP Socket",
+            [
+              "TCP 连接复用",
+              "TCP connection reuse"
+            ],
+            [
+              "TCP/IP 网络栈",
+              "TCP/IP network stack"
+            ]
+          ],
+          "single_line": true
+        },
+        {
+          "title": [
+            "权限与安全",
+            "Permissions & security"
+          ],
+          "terms": [
+            "ACL",
+            [
+              "组策略",
+              "Group Policy"
+            ],
+            [
+              "公钥与私钥",
+              "Public and private keys"
+            ]
+          ]
+        },
+        {
+          "title": [
+            "局域网共享",
+            "LAN sharing"
+          ],
+          "terms": [
+            "NAS",
+            [
+              "SMB 文件共享",
+              "SMB file sharing"
+            ],
+            [
+              "ICS 网络共享",
+              "Internet sharing (ICS)"
+            ]
+          ]
+        },
+        {
+          "title": [
+            "云存储挂载",
+            "Cloud storage mounts"
+          ],
+          "terms": [
+            "AList",
+            "RaiDrive"
+          ]
+        },
+        {
+          "title": [
+            "邮件与日历",
+            "Mail & calendar"
+          ],
+          "terms": [
+            [
+              "IMAP 邮件同步",
+              "IMAP mail sync"
+            ],
+            [
+              "Webcal 日历订阅",
+              "Webcal subscriptions"
+            ]
+          ]
+        },
+        {
+          "title": [
+            "内容分发",
+            "Content delivery"
+          ],
+          "terms": [
+            "PCDN",
+            "BitTorrent"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hardware",
+      "title": [
+        "硬件通识",
+        "Hardware"
+      ],
+      "groups": [
+        {
+          "title": [
+            "总线拓展",
+            "Bus expansion"
+          ],
+          "terms": [
+            "Thunderbolt",
+            [
+              "雷电隧道",
+              "Thunderbolt tunneling"
+            ],
+            "PCIe"
+          ]
+        },
+        {
+          "title": [
+            "显示器扩展",
+            "Monitor I/O"
+          ],
+          "terms": [
+            "KVM",
+            [
+              "USB Hub（上行 / 下行）",
+              "USB hub (upstream / downstream)"
+            ]
+          ]
+        },
+        {
+          "title": [
+            "数据与供电",
+            "Data & power"
+          ],
+          "terms": [
+            [
+              "全功能 Type-C",
+              "Full-featured Type-C"
+            ],
+            "USB PD"
+          ]
+        },
+        {
+          "title": [
+            "显示与串流",
+            "Video links"
+          ],
+          "terms": [
+            [
+              "音视频串流",
+              "A/V streaming"
+            ],
+            "DisplayPort (DP)",
+            "HDMI"
+          ],
+          "more": [
+            "VGA"
+          ]
+        },
+        {
+          "title": [
+            "有线网络",
+            "Wired network"
+          ],
+          "terms": [
+            [
+              "雷电组网",
+              "Thunderbolt Networking"
+            ],
+            [
+              "RJ45 以太网口",
+              "RJ45 Ethernet port"
+            ]
+          ]
+        },
+        {
+          "title": [
+            "系统安装",
+            "OS setup"
+          ],
+          "terms": [
+            [
+              "Ventoy 启动盘",
+              "Ventoy boot drive"
+            ],
+            [
+              "双系统",
+              "Dual boot"
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

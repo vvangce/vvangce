@@ -5,7 +5,7 @@ import re
 from html import escape
 from xml.etree import ElementTree
 
-from graphics import (Panel, CLAY, MUTED, INK, PAPER, LINE, ICONS, arrow, box, end, group,
+from graphics import (Panel, CLAY, MUTED, INK, PAPER, LINE, LEVELS, ICONS, arrow, box, end, group,
                       switch, measure, wrap, draw_calendar, draw_activity, commit_label)
 from history import range_query
 
@@ -17,53 +17,113 @@ def month_text(key, zh, abbreviated=False):
     return calendar.month_abbr[m] + ("" if abbreviated else f" {year}")
 
 
-def year_link(key, active, zh):
-    panel = Panel(zh)
-    title = key if key.isdigit() else ("近一年" if zh else "Last 12 months")
-    compact = title if key.isdigit() or zh else "12 mo"
-    panel.css.append(switch("full", "short", 112))
-    for text, size, cls in ((title, 14, "full"), (compact, 11.5, "short")):
-        base = panel.label(text, 0, 18.5, size, CLAY if active else MUTED, "center")
-        if active:
-            w = measure(text, size)
-            base += (f'<path d="M{-w/2:g} 24.5q{w/2:g} -1 {w:g} 0" stroke="{CLAY}" '
-                     'stroke-width="1.5" stroke-linecap="round" fill="none"/>')
-        panel.items.append(group(box(base, "50%", width=1), cls))
-    return panel.finish(32, title)
+def month_columns(content):
+    """Keep the 12 month labels and their squares aligned at every width."""
+    cells = "".join(box(item, f"{(i+.5)*100/12:.5f}%", width=1) for i, item in enumerate(content))
+    return box(cells, "21%", width="54%")
 
 
-def archive_link(title, zh, back=False):
+def months_header(zh):
     p = Panel(zh)
-    mark = ('<path d="M13 0H1l4-4M1 0l4 4" stroke="#ad5336" stroke-width="1.4" fill="none"/>'
-            if back else "")
-    if back:
-        p.css.append(switch("full", "short", 157))
-        label = group(p.label(title, 23, 5, 14, INK), "full")
-        label += group(p.label(title if zh else "Profile", 23, 5, 14, INK), "short")
-        p.items.append(box(mark+label, "9%", 24))
+    p.css.append(".numeric,.sample{display:none}"
+                 "@media(max-width:675px){.names{display:none}.numeric{display:inline}}"
+                 "@media(max-width:386px){.numeric{display:none}.sample{display:inline}}"
+                 "@media(max-width:313px){.column-total{transform:translateX(11px)}}")
+    left, right = ("年份", "贡献") if zh else ("Year", "Total")
+    labels = []
+    for m in range(1, 13):
+        text = f"{m}月" if zh else calendar.month_abbr[m]
+        item = group(p.label(text, 0, 21, 11.6, MUTED, "center"), "names")
+        item += group(p.label(str(m), 0, 21, 11.5, MUTED, "center"), "numeric")
+        if m in (1, 4, 7, 10, 12):
+            item += group(p.label(str(m), 0, 21, 10.6, MUTED, "center"), "sample")
+        labels.append(item)
+    p.items.append(wrap(p.label(left, 1, 21, 12, MUTED) + month_columns(labels)
+                        + end(group(p.label(right, -17, 21, 12, MUTED, "right"), "column-total"))))
+    return p.finish(32, f"{left} · " + ("1 月 – 12 月" if zh else "Jan – Dec") + f" · {right}")
+
+
+def year_row(year, data, zh):
+    p = Panel(zh)
+    totals = [0] * 12
+    for date, (count, _) in data["days"].items():
+        totals[int(date[5:7])-1] += count
+    total = sum(totals)
+    amount = f"{total:,} 次贡献" if zh else f"{total:,} contribution" + ("s" if total != 1 else "")
+    p.css.append(switch("long", "number", 555))
+    p.css.append(".tile{width:11px;height:11px;x:-5.5px;y:16.5px}"
+                 "@media(max-width:340px){.tile{width:7px;height:7px;x:-3.5px;y:18.5px}}")
+    tiles = []
+    for month, value in enumerate(totals, 1):
+        level = min(len(LEVELS)-1, value.bit_length())
+        tiles.append(f'<rect class="tile" x="-5" y="17" width="10" height="10" rx="1.9" '
+                     f'fill="{LEVELS[level]}"><title>{year}-{month:02d} · {value}</title></rect>')
+    right = group(p.label(amount, -17, 26.5, 13.4, MUTED, "right", 92), "long")
+    right += group(p.label(f"{total:,}", -17, 26.5, 13.4, MUTED, "right", 31), "number")
+    p.items.append(wrap(p.label(year, 0, 27, 15.8, INK) + month_columns(tiles)
+                        + end(right + arrow(-10, 17.5))))
+    return p.finish(44, f"{year} · {amount}")
+
+
+def rolling_link(data, zh):
+    p = Panel(zh)
+    title = "近一年" if zh else "Last 12 months"
+    dates = " – ".join(data[k][:7].replace("-", ".") for k in ("first", "last"))
+    p.css.append("@media(max-width:300px){.dates{display:none}}")
+    p.items.append(wrap(f'<line x2="100%" y1="1" y2="1" stroke="{LINE}"/>'
+                        + p.label(title, 0, 27, 14, CLAY)
+                        + end(group(p.label(dates, -17, 26.5, 13, MUTED, "right"), "dates")
+                              + arrow(-10, 17.5))))
+    return p.finish(44, title + " · " + dates)
+
+
+def language_link(zh, home=False):
+    """Keep both choices in the same place when switching language or year."""
+    p = Panel(zh)
+    label = p.label("简中", -38, 28.4, 12.6, CLAY if zh else MUTED, "right")
+    label += '<path d="M-25.4 17.2l-4.3 12" stroke="#b9ab9c" stroke-linecap="round"/>'
+    label += p.label("EN", 0, 28.6, 13.5, MUTED if zh else CLAY, "right")
+    if home:
+        # The static heading and pin links occupy 58%. Align both locales with
+        # the 4.5% outer gutter used by the rest of the profile.
+        p.items.append(box(label, 0, 0, "85.9375%", 44,
+                           'viewBox="-74 0 74 44" preserveAspectRatio="xMaxYMid meet"'))
     else:
-        p.items.append(box(p.label(title, 0, 29, 14, CLAY, "right"), "88%", width=1))
+        p.items.append(box(label, "88.75%", width=1))
+    return p.finish(44, "EN" if zh else "简中", round_right=home)
+
+
+def archive_back(zh):
+    p = Panel(zh)
+    title = "返回主页" if zh else "Back to profile"
+    mark = '<path d="M13 0H1l4-4M1 0l4 4" stroke="#ad5336" stroke-width="1.4" fill="none"/>'
+    p.css.append(switch("full", "short", 157))
+    label = group(p.label(title, 23, 5, 14, INK), "full")
+    label += group(p.label(title if zh else "Profile", 23, 5, 14, INK), "short")
+    p.items.append(box(mark+label, "9%", 24))
     return p.finish(44, title)
 
 
-def trigger(key, count, zh, past=False, whole_year=False):
+def trigger(key, count, zh, past=False, whole_year=False, archive=False, linked=False):
     p = Panel(zh)
-    if past:
-        title = "更早动态" if zh else "Earlier activity"
-        left = ('<path d="M2 2v9h10M2 11l5-5m-5 5 5 5" fill="none" stroke="#ad5336" '
+    if past or archive:
+        title = ("历年贡献" if zh else "Past years") if archive else ("更早动态" if zh else "Earlier activity")
+        left = ('<path d="M2 2v9h11m-5-5 5 5-5 5" fill="none" stroke="#ad5336" '
                 'stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>')
     else:
         title = ("全年动态" if zh else "Activity") if whole_year else ("近期动态" if zh else "Activity")
         left = (f'<g transform="scale(.74)" stroke="{CLAY}" stroke-width="1.8" '
                 f'stroke-linejoin="round" stroke-linecap="round" fill="none">{ICONS["activity"]}</g>')
     def describe(short):
+        if archive:
+            return key
         if past:
             return (f"{count} 个月" if zh else f"{count} months" if count != 1 else "1 month")
         if whole_year:
             return key
         return month_text(key, zh, short) + " · " + commit_label(count, zh)
 
-    size = 14.2 if past else (15.4 if zh else 16.4)
+    size = 14.2 if past or archive else (15.4 if zh else 16.4)
     offset = round(25+measure(title, size)+15)
     left = box(left, 0, 13, width=20) + p.label(title, 25, 27, size, "#554e46")
     line = f'<line x1="{offset}" x2="100%" y1="22" y2="22" stroke="{LINE}"/>'
@@ -71,11 +131,12 @@ def trigger(key, count, zh, past=False, whole_year=False):
     def label(compact):
         text = describe(compact)
         size = 12.4 if compact else 13.7
+        gap = 17 if linked else 1
         if compact:
-            size = min(size, (200-offset-7)*size/max(measure(text, size),1))
-        width = measure(text, size) + (9 if compact else 15)
+            size = min(size, (200-offset-7-gap)*size/max(measure(text, size),1))
+        width = measure(text, size) + gap + (8 if compact else 14)
         return end(f'<rect x="{-width:g}" y="12" width="{width+1:g}" height="21" fill="{PAPER}"/>'
-                   +p.label(text, -1, 26.3, size, MUTED, "right"))
+                   +p.label(text, -gap, 26.3, size, MUTED, "right")+(arrow(-10,17.5) if linked else ""))
     content = left+line+group(label(False),"full")+group(label(True),"short")
     p.items.append(wrap(content))
     return p.finish(44, title+" · "+describe(False))
@@ -86,15 +147,15 @@ def month_label(key, count, zh):
     label = f"{count} 次贡献" if zh else f"{count} contribution" + ("s" if count != 1 else "")
     p = Panel(zh)
     w = measure(title, 13.5)+13
-    r = measure(label, 13)+29
+    r = measure(label, 13)+13
     p.items.append(wrap(p.label(title, 0, 24, 13.5, CLAY)
                         +f'<line x1="{w:g}" x2="100%" y1="19" y2="19" stroke="{LINE}"/>'
                         +end(f'<rect x="{-r:g}" width="{r:g}" height="30" y="3" fill="{PAPER}"/>'
-                             +p.label(label, -17, 23.5, 13, MUTED, "right")+arrow(-10,14.4))))
+                             +p.label(label, -1, 23.5, 13, MUTED, "right"))))
     return p.finish(36, title + " · " + label)
 
 
-def event_link(event, zh, month=None):
+def event_link(event, zh, month=None, *, linked=True):
     p = Panel(zh)
     kind = event["type"]
     labels = {"created": ("新建仓库", "Created repo"), "first": ("首个仓库", "First repo"),
@@ -116,14 +177,15 @@ def event_link(event, zh, month=None):
     max_name = max(140,380-60-measure(tag,13.3))
     wide = p.label(text, 30, 23, 15.9, INK if name else MUTED, limit=max_name)
     if tag:
-        wide += end(p.label(tag, -19, 22.2, 13.3, MUTED, "right", limit=162))
+        wide += end(p.label(tag, -19 if linked else -1, 22.2, 13.3, MUTED, "right", limit=162))
     compact = box(p.label(text, 0, 15, 15.4), "11%", 6, "79%", 24,
                   f'viewBox="0 0 {measure(text,15.4)+3:g} 23" preserveAspectRatio="xMinYMid meet"')
     if tag:
         compact = box(p.label(text, 0, 14, 14), "11%", 0, "81%", 18,
                       f'viewBox="0 0 {measure(text,14)+3:g} 18" preserveAspectRatio="xMinYMid meet"')
         compact += box(p.label(tag, 0, 31, 11.6, MUTED, limit=152), "11%")
-    p.items.append(wrap(dot+group(wide, "normal")+group(compact,"tiny")+end(arrow(-11,13.2))))
+    affordance = end(arrow(-11, 13.2)) if linked else ""
+    p.items.append(wrap(dot+group(wide, "normal")+group(compact,"tiny")+affordance))
     return p.finish(36, " · ".join(part for part in (day, action, name) if part))
 
 
@@ -144,8 +206,9 @@ class ActivityViews:
             raise ValueError("Cannot match calendar dates and activity history.")
         if any(not re.fullmatch(r"\d{4}", year) for year in self.years):
             raise ValueError("Malformed year")
+        self.span = self.years[0] if len(self.years) == 1 else self.years[-1]+" – "+self.years[0]
 
-    def image(self, key, draw, url=None, width=90, anchor=None):
+    def image(self, key, draw, url=None, width=90, anchor=None, *, image_map=False):
         if key not in self.assets:
             svg, height, alt = draw()
             ElementTree.fromstring(svg)
@@ -157,10 +220,14 @@ class ActivityViews:
         if anchor:
             # An explicitly named, non-link anchor lets clicks reach the native summary.
             outer = f'name="{anchor}" title="{alt}"'
+        elif url is None:
+            # A static figure has neither a navigation target nor a tooltip.
+            outer = f'name="{escape(key.replace("/", "-"), quote=True)}"'
         else:
             outer = f'href="{escape(url, quote=True)}"'
         align = "middle" if anchor else "top"
-        return (f'<a {outer}><img align="{align}" src="{src}" width="{width}%" '
+        marked = ' ismap="ismap"' if image_map else ""
+        return (f'<a {outer}><img align="{align}"{marked} src="{src}" width="{width}%" '
                 f'height="{height}" alt="{alt}"></a>')
 
     def destination(self, key, zh=None):
@@ -177,29 +244,12 @@ class ActivityViews:
         is_recent = current == "recent"
         data = self.latest if is_recent else self.history["years"][current]
         suffix = "" if is_recent else "/"+current
-        target = self.url
-        if not is_recent:
-            key = str(self.today)[:7] if current == str(self.today.year) else current+"-12"
-            target += "?tab=overview"+range_query(key, self.today)
-        target += "#js-contribution-activity-description"
         chart = self.image("contributions"+suffix,
-                           lambda: draw_calendar(data, self.lang, self.latest["last"]), target)
-        choices = ["recent"]+self.years
-        nrows = (len(choices)+5)//6
-        per_row = (len(choices)+nrows-1)//nrows
-        tabs = []
-        for i in range(0, len(choices), per_row):
-            group = choices[i:i+per_row]
-            portion = 14 if len(group)==6 else 90//len(group)
-            cells = []
-            for j, key in enumerate(group):
-                selected = key == current
-                width = portion if j else 90-portion*(len(group)-1)
-                cells.append(self.image("years/"+key+("-on" if selected else ""),
-                                        lambda: year_link(key, selected, self.zh),
-                                        target if selected else self.destination(key), width))
-            tabs.append("".join(cells))
-        return "&emsp;<br>\n".join([chart]+tabs)+"&emsp;"
+                           lambda: draw_calendar(data, self.lang, self.latest["last"]))
+        browse = self.image("years/browse",
+                            lambda: trigger(self.span, 0, self.zh, archive=True, linked=True),
+                            self.destination("README"))
+        return chart+"&emsp;<br>\n"+browse+"&emsp;"
 
     def event(self, key, index, record):
         kind = record["type"]
@@ -210,16 +260,18 @@ class ActivityViews:
             target = self.url+"/"+slug
         elif kind == "issue":
             target = "https://github.com/"+slug+"/issues/"+str(int(record["number"]))
-        else:
+        elif kind == "visit":
             target = self.month_url(key)
-        return self.image(f"events/{key}-item-{index}", lambda: event_link(record,self.zh,key), target)
+        else:
+            target = None
+        return self.image(f"events/{key}-item-{index}",
+                          lambda: event_link(record, self.zh, key, linked=target is not None), target)
 
     def rows(self, key, heading=True):
         data = self.months[key]
         rows = []
         if heading:
-            rows.append(self.image(f"events/{key}",lambda: month_label(key,data["count"],self.zh),
-                                   self.month_url(key)))
+            rows.append(self.image(f"events/{key}", lambda: month_label(key, data["count"], self.zh)))
         for i, item in enumerate(data["commits"]):
             name = item["repository"]
             if not re.fullmatch("[A-Za-z0-9._-]+",name):
@@ -244,7 +296,7 @@ class ActivityViews:
     def activity(self):
         key = self.keys[0]
         count = sum(x["count"] for x in self.months[key]["commits"])
-        title = self.image("activity",lambda:trigger(key,count,self.zh),anchor="activity")
+        title = self.image("activity",lambda:trigger(key,count,self.zh))
         older = [k for k in self.keys[1:] if k >= self.latest["first"][:7] and self.months[k]["count"]]
         body = self.rows(key,False)
         if older:
@@ -254,15 +306,28 @@ class ActivityViews:
             content += "<br>\n"+self.image("full-activity",lambda:event_link({"type":"all"},self.zh),
                                             self.url+"#js-contribution-activity")+"&emsp;"
             body += "\n"+self.disclosure(previous,content,False)
-        return self.disclosure(title,body)
+        return '<div align="center">'+title+"&emsp;<br>\n"+body+"</div>"
+
+    def year_nav(self, page):
+        back = self.image("years/back",lambda:archive_back(self.zh),self.destination("recent"),50)
+        switcher = self.image("years/locale",lambda:language_link(self.zh),
+                              self.destination(page,not self.zh),40)
+        return back+switcher
 
     def write_years(self):
         self.prefix = "../"
+        index = [self.year_nav("README"),
+                 self.image("years/index", lambda: trigger(self.span, 0, self.zh, archive=True)),
+                 self.image("years/months", lambda: months_header(self.zh))]
         for year in self.years:
-            back = self.image("years/back",lambda:archive_link("返回主页" if self.zh else "Back to profile",
-                                                               self.zh,True),self.destination("recent"),50)
-            switcher = self.image("years/locale",lambda:archive_link("English" if self.zh else "简体中文",
-                                                                     self.zh),self.destination(year,not self.zh),40)
+            index.append(self.image("years/"+year,
+                                    lambda:year_row(year,self.history["years"][year],self.zh),
+                                    self.destination(year)))
+        index.append(self.image("years/recent",lambda:rolling_link(self.latest,self.zh),
+                                self.destination("recent")))
+        self.files[self.root/"years"/self.destination("README")] = (
+            '<div align="center">\n' + "&emsp;<br>\n".join(index) + "&emsp;\n</div>\n")
+        for year in self.years:
             chart = self.calendar(year)
             keys = [k for k in self.keys if k[:4]==year and self.months[k]["count"]]
             title = self.image("years/events-"+year,lambda:trigger(year,len(keys),self.zh,whole_year=True),
@@ -270,9 +335,9 @@ class ActivityViews:
             if keys:
                 body = "<br>\n".join(self.rows(k) for k in keys)
             else:
-                body = self.image("years/empty",lambda:event_link({"type":"empty"},self.zh),
-                                  self.month_url(year+"-12"))+"&emsp;"
-            text = (f'<div align="center">\n{back}{switcher}&emsp;<br>\n{chart}\n'
+                body = self.image("years/empty", lambda: event_link({"type": "empty"}, self.zh,
+                                                                      linked=False))+"&emsp;"
+            text = (f'<div align="center">\n{self.year_nav(year)}&emsp;<br>\n{chart}\n'
                     +self.disclosure(title,body)+"\n</div>\n")
             self.files[self.root/"years"/self.destination(year)] = text
         self.prefix = "./"

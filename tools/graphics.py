@@ -11,6 +11,7 @@ CLAY, LINE = "#ad5336", "#dfdacf"
 LEVELS = ("#eae5da", "#eeb592", "#dc855e", "#bc5938", "#883a29")
 TYPE = json.loads(Path(__file__).with_name("lettering.json").read_text(encoding="utf-8"))
 ICONS = {
+    "stack": '<path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
     "calendar": '<rect x="2.4" y="4.5" width="19.2" height="16.8" rx="2.5"/>'
                 '<path d="M7 2v5m10-5v5M3 9.6h18M7 13.5h.1m4.9 0h.1M7 17h.1m4.9 0h.1"/>',
     "activity": '<path d="M1.5 12h5l3.3-9.2 4.7 18.4L18 12h4.5"/>',
@@ -80,7 +81,7 @@ class Panel:
         return (f'<g transform="translate({x:g} {y:g}) scale({size/100:.6g})" '
                 f'fill="{color}">{"".join(uses)}</g>')
 
-    def heading(self, icon, title, meta, compact, y=22):
+    def heading(self, icon, title, meta=None, compact=None, y=22, *, linked=True):
         size = 15.4 if self.zh else 16.4
         start = round(25 + measure(title, size) + 15)
         prefix = (f'<g transform="translate(.4 {y-9}) scale(.74)" stroke="{CLAY}" '
@@ -89,30 +90,43 @@ class Panel:
         prefix += self.label(title, 25, y+5.2, size, "#554e46")
         rule = f'<line x1="{start}" x2="100%" y1="{y+.5}" y2="{y+.5}" stroke="{LINE}"/>'
 
+        if meta is None:
+            self.items.append(wrap(prefix + rule))
+            return
+        inset = 18 if linked else 0
         def right(text, font, short=False):
             if short:
-                font = min(font, (214 - start - 34)*font/max(1, measure(text, font)))
-            w = math.ceil(measure(text, font)) + 32
+                font = min(font, (214 - start - 16 - inset)*font/max(1, measure(text, font)))
+            w = math.ceil(measure(text, font)) + 14 + inset
             return end(f'<rect x="{-w}" y="{y-9}" width="{w}" height="18" fill="{PAPER}"/>'
-                       + self.label(text, -18, y+4.6, font, MUTED, "right")
-                       + arrow(-11, y-4))
+                       + self.label(text, -inset, y+4.6, font, MUTED, "right")
+                       + (arrow(-11, y-4) if linked else ""))
         meta_size = 13.5 if self.zh else 14.2
-        breakpoint = max(322, math.ceil((start+52+measure(meta, meta_size))/.9))
+        breakpoint = max(322, math.ceil((start+34+inset+measure(meta, meta_size))/.9))
         self.css.append(switch("full", "brief", breakpoint))
         self.items.append(wrap(prefix + rule + group(right(meta, meta_size), "full")
-                               + group(right(compact, 12.3, True), "brief")))
+                               + group(right(compact if compact is not None else meta, 12.3, True), "brief")))
 
-    def finish(self, height, desc):
+    def finish(self, height, desc, round_right=False, *, round_left=False):
         assert height % 4 == 0
         paths = "".join(f'<path id="{name}" d="{d}"/>' for name, d in self.shapes.items())
+        paper = (f'<rect x="-5%" y="-10%" width="110%" height="120%" fill="{PAPER}" '
+                 'shape-rendering="crispEdges"/>')
+        if round_right or round_left:
+            inner = ' x="50%"' if round_left else ''
+            paper = (f'<g fill="{PAPER}" stroke="{PAPER}" stroke-width="4">'
+                     '<rect width="100%" height="100%" rx="12"/>'
+                     f'<rect{inner} width="50%" height="100%"/><rect y="50%" width="100%" height="50%"/></g>')
+        # GitHub adds height:auto and clamps to the HTML height. A percentage-only
+        # SVG has a default height of 150px, even if its design is much taller.
+        intrinsic_height = height if height > 150 else "100%"
         result = [
             '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
-            'width="100%" height="100%" role="img">',
+            f'width="100%" height="{intrinsic_height}" role="img">',
             f'<title>{escape(desc)}</title>',
             f'<style>{"".join(self.css)}</style>',
             f'<defs>{paths}</defs>',
-            f'<rect x="-5%" y="-10%" width="110%" height="120%" fill="{PAPER}" '
-            'shape-rendering="crispEdges"/>',
+            paper,
             *self.items, '</svg>\n'
         ]
         return "\n".join(result), height, desc
@@ -129,7 +143,7 @@ def draw_calendar(activity, lang, as_of=None):
     total = sum(value[0] for value in days.values())
     amount = f"{total:,} 次贡献" if zh else f"{total:,} contribution" + ("s" if total != 1 else "")
     panel.heading("calendar", "贡献日历" if zh else "Contributions", amount,
-                  amount if zh else f"{total:,}", 20)
+                  amount if zh else f"{total:,}", 20, linked=False)
     panel.css.append(".mid,.halves{display:none}"
                      "@media(max-width:695px){.year{display:none}.mid{display:inline}}"
                      "@media(max-width:502px){.mid{display:none}.halves{display:inline}}")
@@ -261,18 +275,72 @@ def ring(series):
     pieces, lines = [], []
     for i, (_, ratio, color) in enumerate(series):
         if ratio == 1:
-            return f'<circle r="67" fill="none" stroke="{color}" stroke-width="20"/>'
+            return f'<circle id="arc-0" r="67" fill="none" stroke="{color}" stroke-width="20"/>'
         stop = start + math.tau*ratio
         x, y = math.cos(start), math.sin(start)
         path = (f'M{67*x:.6f} {67*y:.6f} '
                 f'A67 67 0 {int(ratio > .5)} 1 {67*math.cos(stop):.6f} {67*math.sin(stop):.6f}')
-        pieces.append(f'<path d="{path}" stroke="{color}" fill="none" stroke-width="20"/>')
+        pieces.append(f'<path id="arc-{i}" d="{path}" stroke="{color}" fill="none" stroke-width="20"/>')
         width = min(1.6, min(ratio, series[i-1][1])*math.tau*67*.1)
         if width >= .25:
             lines.append(f'<path d="M{56*x:.4f} {56*y:.4f}L{78*x:.4f} {78*y:.4f}" '
                          f'stroke="{PAPER}" stroke-width="{width:.3f}"/>')
         start = stop
     return "".join(pieces + lines)
+
+
+def legend_row(content, y, height, color):
+    """One continuous hit area from the dot to the percentage, including whitespace."""
+    band = (f'<rect x="-2%" y="{y-height*.45:g}" width="104%" height="{height*.9:g}" '
+            f'rx="{min(5,height/4):g}" fill="{color}" fill-opacity=".13" class="reveal" opacity="0"/>')
+    target = (f'<rect x="-2%" y="{y-height/2:g}" width="104%" height="{height:g}" '
+              'class="row-hit" fill="transparent"/>')
+    return band + group(content, "legend") + target
+
+
+def language_css(height):
+    # An SVG used as an <img> stays static. When opened as a document the chart
+    # supports CSS hover and focus. An embedding page can also control selection.
+    return (
+        f':root{{background:{PAPER};min-height:{height}px}}'
+        f'@media(min-height:{height+1}px){{:root{{height:{height}px;max-width:846px;'
+        'display:block;position:absolute;inset:0;margin:auto;overflow:hidden}}'
+        '.data,.unit{pointer-events:none}'
+        '.row-hit{pointer-events:all}.arc-hit{pointer-events:stroke;opacity:0}'
+        '.row-hit,.arc-hit{cursor:pointer;touch-action:manipulation}'
+        '.unit:focus{outline:none}'
+        '.data:not(.managed):has(.unit:hover,.unit:focus-visible),.data.selected'
+        '{--ring:.32;--base:0;--legend:.68}'
+        '.data:not(.managed) .unit:hover,'
+        '.data:not(.managed):not(:has(.unit:hover)) .unit:focus-visible,.unit.chosen'
+        '{--selected:1;--legend:1}'
+        '.unit:focus-visible .row-hit{stroke:#ad5336;stroke-width:1.15;rx:4px}'
+        '.legend{opacity:var(--legend,1)}.base{opacity:var(--base,1)}'
+        '.disc{opacity:var(--ring,1)}.reveal{opacity:var(--selected,0)}'
+        '.selected-arc{transform:scale(1.023)}'
+        '@media(prefers-reduced-motion:no-preference){'
+        '.disc,.legend,.reveal,.base{transition:opacity 95ms ease-out}}'
+    )
+
+
+def selected_label(panel, name, value):
+    """Fit longer names in the centre and on the two sides of the small ring."""
+    words = name.split()
+    if len(words) > 1 and measure(name, 13.2) > 86:
+        split = min(range(1, len(words)), key=lambda i: abs(
+            measure(" ".join(words[:i]), 1) - measure(" ".join(words[i:]), 1)))
+        first, second = " ".join(words[:split]), " ".join(words[split:])
+        label = (panel.label(first, 0, -14, 13.7, INK, "center", limit=70)
+                 + panel.label(second, 0, 2, 13.7, INK, "center", limit=83))
+        compact = panel.label(first, 0, 58, 12.4, INK, limit=63) + panel.label(second, 0, 72, 12.4, INK, limit=63)
+        baseline = 23
+    else:
+        label = panel.label(name, 0, -3, 15.2, INK, "center", limit=86)
+        compact = panel.label(name, 0, 65, 12.7, INK, limit=63)
+        baseline = 18
+    label += panel.label(value, 0, baseline, 15.6, MUTED, "center", limit=76)
+    compact += end(panel.label(value, 0, 65, 12.8, MUTED, "right", limit=60))
+    return label, compact
 
 
 def draw_languages(amounts, source_count, lang):
@@ -283,33 +351,42 @@ def draw_languages(amounts, source_count, lang):
     metric = "按字节" if zh else "by bytes"
     n = len(amounts)
     header = f"共 {n} 种语言" if zh else f"{n} languages"
-    panel.heading("languages", title, header, header if zh else f"{n} total", 26)
+    panel.heading("languages", title, header, header if zh else f"{n} total", 26, linked=False)
     total = sum(amounts.values())
     ordered = sorted(amounts.items(), key=lambda entry: (-entry[1], entry[0]))
     series = [(name, count/total, PIGMENTS[i % len(PIGMENTS)]) for i, (name, count) in enumerate(ordered)]
     height = max(208, 4 * math.ceil((96 + 16.5*n) / 4))
+    panel.css.append(language_css(height))
     panel.css.append(".mid,.stack{display:none}"
                      "@media(max-width:604px){.wheel{display:none}.mid{display:inline}}"
                      "@media(max-width:339px){.mid{display:none}.stack{display:inline}}")
     middle = (height+40)/2
     wheel_h = min(158, height-68)
     panel.items.append('<defs><g id="donut">'+ring(series)+'</g></defs>')
-    disc = '<use xlink:href="#donut"/>'
+    disc = '<use class="disc" xlink:href="#donut"/>'
     view = 'viewBox="-79 -79 158 158" preserveAspectRatio="xMidYMid meet"'
     chart = disc + f'<circle r="51" fill="none" stroke="{LINE}" stroke-width="1"/>'
-    chart += panel.label(sources, 0, -2, 18.3, INK, "center", limit=84)
-    chart += panel.label(metric, 0, 20, 13.5, MUTED, "center")
-    wide = [box(chart, "0", middle-wheel_h/2, "26%", wheel_h, view)]
-    mid_chart = box(chart, "0", middle-wheel_h/2, "32%", wheel_h, view)
-    mid = []
-    small = [panel.label(sources, 0, 65, 12.8, MUTED),
-             box(disc, "33%", 40, "34%", 42, view),
-             end(panel.label(metric, 0, 65, 12.8, MUTED, "right"))]
+    chart += group(panel.label(sources, 0, -2, 18.3, INK, "center", limit=84)
+                   + panel.label(metric, 0, 20, 13.5, MUTED, "center"), "base")
+
+    def dial(content, layout):
+        if layout == "stack":
+            return box(content, "33%", 40, "34%", 42, view)
+        return box(content, "0", middle-wheel_h/2, "26%" if layout=="wheel" else "32%", wheel_h, view)
+
+    def overlay(content):
+        return f'<g class="reveal" opacity="0">{content}</g>'
+
+    wide = [dial(chart, "wheel")]
+    mid = [dial(chart, "mid")]
+    small = [dial(disc, "stack"), group(panel.label(sources, 0, 65, 12.8, MUTED)
+                                        + end(panel.label(metric, 0, 65, 12.8, MUTED, "right")), "base")]
     cols = 2 if n > 4 else 1
     rows = math.ceil(n/cols)
     pitch = min(31, (height-75)/rows)
     mid_pitch = min(29, (height-64)/n)
     phone_pitch = min(25, (height-96)/n)
+    angle = -math.pi/2
     for idx, (name, ratio, color) in enumerate(series):
         col, row = divmod(idx, rows)
         y = middle + (row-(rows-1)/2)*pitch
@@ -318,14 +395,35 @@ def draw_languages(amounts, source_count, lang):
         label = box(panel.label(name, 0, 16, 15.7), "7.8%", y-11.5, "61%", 24,
                     f'viewBox="0 0 {measure(name, 15.7)+2:g} 23" preserveAspectRatio="xMinYMid meet"')
         entry = marker + label + end(panel.label(value, -.5, y+4.8, 14.4, MUTED, "right"))
-        wide.append(box(entry, f"{31+col*36.7:.1f}%", width="32.3%" if cols == 2 else "63%"))
-        for target, sy in ((mid, middle + (idx-(n-1)/2)*mid_pitch),
-                           (small, (height+70)/2 + (idx-(n-1)/2)*phone_pitch)):
-            target.append(f'<circle cx="4" cy="{sy:g}" r="3.8" fill="{color}"/>')
-            target.append(panel.label(name, 16, sy+4.5, 13.8, limit=121))
-            target.append(end(panel.label(value, -.4, sy+4.4, 13.4, MUTED, "right")))
-    panel.items.append(wrap(group("".join(wide), "wheel")
-                            + group(mid_chart+box("".join(mid), "37%", width="63%"), "mid")
-                            + group("".join(small), "stack")))
+        wide_row = box(legend_row(entry, y, pitch, color), f"{31+col*36.7:.1f}%",
+                       width="32.3%" if cols == 2 else "63%")
+        # Draw the selected slice over the dimmed ring, keeping the pointer
+        # target stationary. A small pin identifies even sub-pixel slices.
+        theta = angle + math.pi*ratio
+        angle += math.tau*ratio
+        arc = f'<use class="selected-arc" xlink:href="#arc-{idx}"/>'
+        if ratio < .03:
+            arc += (f'<circle cx="{68*math.cos(theta):.5f}" cy="{68*math.sin(theta):.5f}" '
+                    f'r="4.1" fill="{color}" stroke="{PAPER}" stroke-width="1.65"/>')
+        hit = f'<use class="arc-hit" opacity="0" xlink:href="#arc-{idx}"/>'
+        readout, compact = selected_label(panel, name, value)
+        figure = overlay(arc+readout) + hit
+        unit = (f'<g class="unit" tabindex="0" role="group" data-language="{escape(name)}" '
+                f'aria-label="{escape(name)} · {escape(value)}">')
+        wide.append(unit + dial(figure, "wheel") + wide_row + '</g>')
+        for target, sy, step, layout in (
+                (mid, middle+(idx-(n-1)/2)*mid_pitch, mid_pitch, "mid"),
+                (small, (height+70)/2+(idx-(n-1)/2)*phone_pitch, phone_pitch, "stack")):
+            row = (f'<circle cx="4" cy="{sy:g}" r="3.8" fill="{color}"/>'
+                   + panel.label(name, 16, sy+4.5, 13.8, limit=121)
+                   + end(panel.label(value, -.4, sy+4.4, 13.4, MUTED, "right")))
+            row = legend_row(row, sy, step, color)
+            if layout=="mid":
+                target.append(unit + dial(figure,layout) + box(row,"37%",width="63%") + '</g>')
+            else:
+                target.append(unit + dial(overlay(arc)+hit,layout)
+                              + overlay(compact) + row + '</g>')
+    layers = group("".join(wide),"wheel") + group("".join(mid),"mid") + group("".join(small),"stack")
+    panel.items.append(wrap(group(layers, "data")))
     legend = ", ".join(f"{s} {percent(r)}" for s, r, _ in series)
     return panel.finish(height, f"{title} · {header} · {sources} · {metric} · {legend}")

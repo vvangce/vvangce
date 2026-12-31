@@ -8,6 +8,7 @@
 This program never commits or pushes. Transcribed source sizes are kept locally.
 """
 import argparse
+import interactive
 import datetime as dt
 import json
 import os
@@ -22,9 +23,10 @@ from urllib.request import Request, urlopen
 
 sys.dont_write_bytecode = True
 from graphics import draw_languages
-from timeline import ActivityViews
+from timeline import ActivityViews, language_link
 from history import read_history
 from pins import read_pins, render_pins
+from stack import read_stack, render_stack
 
 TOOL = Path(__file__).resolve().parent
 ROOT = TOOL.parent
@@ -35,6 +37,7 @@ URL = "https://github.com/" + USER
 API = "https://api.github.com"
 NOTES_REPO = "step-by-step"
 EXCLUDE = {USER, NOTES_REPO}  # The notes contribute only the transcribed source bytes.
+EXCLUDED_LANGUAGES = {"HTML"}
 NAME = re.compile(r"[A-Za-z0-9._-]+")
 
 
@@ -186,6 +189,10 @@ def language_totals(repos, notes):
                 raise ValueError("Language does not match " + filename)
             seen.add(block)
             amounts[language] += size
+    # This profile excludes HTML from the legend and the percentage denominator.
+    # Keep it in the API snapshot so changing this preference needs no network call.
+    for language in EXCLUDED_LANGUAGES:
+        amounts.pop(language, None)
     return amounts
 
 
@@ -193,19 +200,22 @@ def build(data):
     repos = data["languages"]
     notes = json.loads(NOTES.read_text(encoding="utf-8"))
     amounts = language_totals(repos, notes)
-    source_count = len(set(repos) | {NOTES_REPO})
+    source_count = 1 + sum(bool(row.keys() - EXCLUDED_LANGUAGES) for row in repos.values())
     result = {}
+    stack = read_stack()
     for lang, readme in [("zh", "README.md"), ("en", "README.en.md")]:
         view = ActivityViews(ROOT, result, data, URL, lang)
+        result[ROOT / "assets" / lang / "language.svg"] = language_link(view.zh, home=True)[0]
         chart = view.calendar("recent")
-        languages = view.image("languages",lambda: draw_languages(amounts,source_count,lang),
-                               URL+"?tab=repositories&type=source")
-        lines = [chart+"<br>", languages+"&emsp;", view.activity()]
+        languages = view.image("languages", lambda: draw_languages(amounts, source_count, lang))
+        lines = [render_stack(view, stack)+"<br>", languages+"&emsp;<br>", chart, view.activity()]
         view.write_years()
         md = ROOT / readme
         pins = render_pins(ROOT, result, data["pins"], lang)
         text = replace_section(md.read_text(encoding="utf-8"), "pins", pins)
         result[md] = replace_section(text, "stats", "\n".join(lines))
+    result[ROOT / "index.html"] = interactive.render(result, data)
+    result[ROOT / "stack/papers/reader.html"] = interactive.reader_page()
     result[DATA] = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
     return result
 

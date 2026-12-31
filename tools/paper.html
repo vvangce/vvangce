@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>vvangce · PDF</title>
+  <style>
+    :root{--paper:#f8f6ef;--ink:#302a25;--clay:#9d4326;color-scheme:light}
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0}
+    body{display:flex;flex-direction:column;font:15px/1.6 Georgia,"Noto Serif SC","Songti SC",serif;background:var(--paper);color:var(--ink)}
+    header{display:flex;align-items:baseline;justify-content:space-between;gap:4px 16px;flex-wrap:wrap;padding:12px clamp(16px,3vw,44px);border-bottom:1px solid #dfd5c4}
+    header span{font-weight:600}
+    a{color:var(--clay);text-decoration:none;font-size:14px}
+    a:focus-visible,a:hover{text-decoration:underline;text-underline-offset:4px}
+    main{margin:auto;max-width:41em;padding:24px;text-align:center}
+    main p{margin:.55em 0}
+    iframe{border:0;width:100%;flex:1;min-height:0}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+  <header><span id="title">PDF</span><a id="raw" hidden>PDF ↗</a></header>
+  <main role="status"><p id="message">…</p><a id="browser" hidden>GitHub ↗</a></main>
+  <iframe title="PDF" hidden></iframe>
+  <script type="application/json" id="catalog"><!--CATALOG--></script>
+  <script>
+    'use strict';
+    const $=q=>document.querySelector(q);
+    const catalog=JSON.parse($('#catalog').textContent);
+    const [locale,id,p]=location.hash.slice(1).split('/');
+    const en=locale==='en',page=Number(p);
+    const doc=Object.hasOwn(catalog,id)?catalog[id]:null;
+    const msg=$('#message'),raw=$('#raw'),frame=$('iframe'),github=$('#browser');
+    document.documentElement.lang=en?'en':'zh-CN';
+    async function openPaper(){
+      if(!doc||!Number.isInteger(page)||page<1||page>doc.pages){
+        msg.textContent=en?'That page is unavailable.':'没有找到这一页。';
+        return;
+      }
+      const name=doc.title[Number(en)]+' · '+(en?'Page '+page:'第 '+page+' 页');
+      document.title=name+' · vvangce';
+      $('#title').textContent=name;
+      frame.title=name;
+      raw.textContent=en?'Original PDF ↗':'原 PDF ↗';
+      raw.href=doc.url+'#page='+page;
+      raw.hidden=false;
+      github.textContent=en?'Open in GitHub ↗':'在 GitHub 查看 ↗';
+      github.href=doc.web;
+      github.hidden=false;
+      msg.textContent=en?'Opening the cited page…':'正在打开引用页…';
+      // Raw GitHub serves an octet stream. Verify the exact file referenced in
+      // the notes before handing it to the browser's built-in PDF viewer.
+      const stop=new AbortController();
+      const timer=setTimeout(()=>stop.abort(),35000);
+      try{
+        const response=await fetch(doc.url,{signal:stop.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+        if(!response.ok)throw new Error('PDF unavailable');
+        const bytes=await response.arrayBuffer();
+        if(new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')throw new Error('Wrong document type');
+        if(window.crypto?.subtle){
+          const digest=await crypto.subtle.digest('SHA-256',bytes);
+          const hex=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('');
+          if(hex!==doc.sha256)throw new Error('Document revision mismatch');
+        }
+        const file=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+        const url=file+'#page='+page;
+        if(navigator.pdfViewerEnabled===false){
+          msg.textContent=en?'Your browser can download the PDF or open GitHub’s preview.':'当前浏览器可下载原 PDF，或在 GitHub 查看。';
+          raw.href=file;
+          raw.download=doc.filename;
+          return;
+        }
+        if(/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){
+          location.replace(url);
+          return;
+        }
+        frame.src=url;
+        frame.hidden=false;
+        $('main').hidden=true;
+      }catch{
+        msg.textContent=en?'Couldn’t load the inline view. Use the original PDF or open GitHub’s preview.':'暂时无法内嵌显示。可以打开原 PDF，或在 GitHub 查看。';
+      }finally{
+        clearTimeout(timer);
+      }
+    }
+    openPaper();
+  </script>
+</body>
+</html>

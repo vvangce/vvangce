@@ -2,3 +2,7 @@
 *.svg text eol=lf
 tools/lettering.json linguist-generated=true
 assets/** linguist-generated=true
+*.pdf binary
+*.woff2 binary
+index.html linguist-generated=true
+stack/papers/reader.html linguist-generated=true
