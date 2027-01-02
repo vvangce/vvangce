@@ -3,6 +3,7 @@ import calendar
 import datetime as dt
 import json
 import math
+import re
 from html import escape
 from pathlib import Path
 
@@ -45,6 +46,30 @@ def arrow(x, y):
 def switch(wide, small, bp):
     return (f'.{small}{{display:none}}@media(max-width:{bp}px)'
             f'{{.{wide}{{display:none}}.{small}{{display:inline}}}}')
+
+
+def panel_layout(height, css):
+    """Keep one drawing unit square, including in a high-DPI Firefox <img>.
+
+    A fluid-width SVG with a fixed height can get a W x H viewport in
+    device pixels while its drawing coordinates are W x height. Recover
+    the intended width W * height / H, then map the x axis back to W.
+    tan(atan2(a, b)) divides two CSS lengths without typed division.
+    The nested SVG uses 1em because its width attribute accepts a length
+    but not a CSS expression in all engines. Text is drawn with paths.
+    """
+    def breakpoint(match):
+        bound, pixels = match.groups()
+        return f'@container ({bound}-aspect-ratio:{pixels}/{height})'
+
+    # Wait for a real viewport. Applying size containment during intrinsic
+    # sizing makes WebKit use 150px for auto-height images on GitHub.
+    sizing = '@media (min-width:1px){.panel{container-type:size}}'
+    css = sizing + re.sub(r'@media\((min|max)-width:(\d+)px\)', breakpoint, css)
+    frame = (f'<svg width="1em" height="{height}" overflow="visible" '
+             f'style="font-size:100vw;font-size:calc({height}px * tan(atan2(100cqw,100cqh)));'
+             f'transform:scaleX(tan(atan2(100cqh,{height}px)))">')
+    return css, frame
 
 
 def measure(label, size):
@@ -119,14 +144,16 @@ class Panel:
                      f'<rect{inner} width="50%" height="100%"/><rect y="50%" width="100%" height="50%"/></g>')
         # Keep the width fluid. With height:auto, a percentage-only SVG can
         # reserve 150px even for a short title or activity row.
+        css, frame = panel_layout(height, "".join(self.css))
         result = [
             '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
-            f'width="100%" height="{height}" role="img">',
+            f'width="100%" height="{height}" role="img" class="panel">',
             f'<title>{escape(desc)}</title>',
-            f'<style>{"".join(self.css)}</style>',
+            f'<style>{css}</style>',
             f'<defs>{paths}</defs>',
+            frame,
             paper,
-            *self.items, '</svg>\n'
+            *self.items, '</svg>', '</svg>\n'
         ]
         return "\n".join(result), height, desc
 

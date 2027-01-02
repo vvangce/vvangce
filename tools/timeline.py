@@ -6,7 +6,7 @@ from html import escape
 from xml.etree import ElementTree
 
 from graphics import (Panel, CLAY, MUTED, INK, PAPER, LINE, LEVELS, ICONS, arrow, box, end, group,
-                      switch, measure, wrap, draw_calendar, draw_activity, commit_label)
+                      switch, measure, wrap, draw_calendar, draw_activity, commit_label, panel_layout)
 from history import range_query
 
 
@@ -267,9 +267,11 @@ class ActivityViews:
         for bp, width in reversed(widths):
             limit = round((bp - 82) * width / 100) + 1
             style += f'@media(max-width:{limit}px){{{paper(width)}}}'
+        style, frame = panel_layout(16, style)
         self.files[self.root/path] = (
-            f'<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="16">'
-            f'<style>{style}</style><rect height="16" transform="translate(-8 0)" fill="{PAPER}"/></svg>\n')
+            '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="16" class="panel">'
+            f'<style>{style}</style>{frame}<rect height="16" transform="translate(-8 0)" '
+            f'fill="{PAPER}"/></svg></svg>\n')
         return (f'<a name="years-margin-{part}"><picture>{sources}'
                 f'<img align="left" src="{src}" width="94%" height="16" alt=""></picture></a>')
 

@@ -279,10 +279,9 @@
       const bytes=Uint8Array.from(atob(image.getAttribute('src').split(',')[1]),ch=>ch.charCodeAt(0));
       const xml=new DOMParser().parseFromString(new TextDecoder().decode(bytes),'image/svg+xml');
       const svg=document.importNode(xml.documentElement,true);
-      const data=svg.querySelector('.data'),sheet=svg.querySelector('style');
-      if(!data||!sheet||svg.querySelector('parsererror,script,foreignObject'))return;
-      // This image now lives inside a wider page. Use the actual chart width.
-      sheet.textContent=sheet.textContent.replaceAll('@media(max-width:', '@container (max-width:');
+      // The SVG is its own size container, both as an image and in this shadow root.
+      const data=svg.querySelector('.data');
+      if(!data||svg.querySelector('parsererror,script,foreignObject'))return;
       const zh=image.closest('article').id==='zh';
       const panel=document.createElement('span'),host=document.createElement('span');
       panel.className='language-plot';
