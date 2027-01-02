@@ -9,6 +9,7 @@
 | 更新近一年和历年日历、近期与更早动态 | `python tools/refresh.py --activity-only` |
 | 从本地快照重新排版 | `python tools/refresh.py --offline` |
 | 检查文件是否与本地快照一致 | `python tools/refresh.py --offline --check` |
+| 核对 SVG 高度与中英文首页、年度页的行高 | `python -B tools/test_layout.py` |
 
 GitHub 原生置顶会跟随你在网站上的操作。纸面上的入口在运行脚本后同步。检查 `git status` 和 `git diff`，确认后自行提交、推送。网站限流时可以分开更新置顶和活动。脚本无法确认公开数据时会保留原有内容。
 
@@ -85,6 +86,8 @@ GitHub README 以静态图片展示圆环和完整图例。右上角只显示语
 - 日常刷新只在绘图时合并两份记录。PDF 版本变化时，核查新代码，更新逐文件字节记录和来源，再运行 `python tools/refresh.py --offline`。保留原始接口数据可避免重复累加。
 
 ## 保持排版
+
+SVG 根元素的宽度用 `100%`，高度填这行实际占用的像素数，和 README 里的 `<img height="…">` 一致。比如标题行写 `height="44"`。如果宽高都用百分比，浏览器按图片自身尺寸排版时可能为这一行留出 150 像素，文字下面会多一大片空白。
 
 中英文 README、历年贡献列表和各年度页共用图表数据。每行内容的宽度合计为 90%，右边留出 GitHub 原生折叠标记的位置。相邻链接之间不要插入空格，保留普通行末尾的 `&emsp;`。脚本会改写两组 HTML 注释标记内的项目入口和统计图，并重建年份列表和年度页。
 

@@ -117,12 +117,11 @@ class Panel:
             paper = (f'<g fill="{PAPER}" stroke="{PAPER}" stroke-width="4">'
                      '<rect width="100%" height="100%" rx="12"/>'
                      f'<rect{inner} width="50%" height="100%"/><rect y="50%" width="100%" height="50%"/></g>')
-        # GitHub adds height:auto and clamps to the HTML height. A percentage-only
-        # SVG has a default height of 150px, even if its design is much taller.
-        intrinsic_height = height if height > 150 else "100%"
+        # Keep the width fluid. With height:auto, a percentage-only SVG can
+        # reserve 150px even for a short title or activity row.
         result = [
             '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
-            f'width="100%" height="{intrinsic_height}" role="img">',
+            f'width="100%" height="{height}" role="img">',
             f'<title>{escape(desc)}</title>',
             f'<style>{"".join(self.css)}</style>',
             f'<defs>{paths}</defs>',

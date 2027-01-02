@@ -154,6 +154,9 @@ def panel_markup(files, lang, years, standalone):
     picker = ('<details class="year-picker"><summary dir="rtl">' + heading
               + '</summary><div align="center">' + items + '</div></details>')
     markup = top + "".join(charts) + picker + "".join(timelines)
+    # GitHub reserves one em for inline disclosure markers. The HTML views
+    # place markers in the outer margin, so all rows can center on their own.
+    markup = markup.replace("&emsp;", "")
     markup = re.sub(r'<a name="(?:activity|earlier)" ', '<a ', markup)
     markup = re.sub(r'<a name="[^"]*">(<img [^>]+>)</a>', r'\1', markup)
     markup = markup.replace('<a href="https://', '<a target="_blank" rel="noopener noreferrer" href="https://')
