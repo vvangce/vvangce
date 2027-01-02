@@ -34,6 +34,28 @@ async function inkBounds(image, compact) {
   }, { src: "data:image/png;base64," + png.toString("base64"), compact });
 }
 
+async function checkStackHover(page) {
+  // The category image, note links and plain labels are siblings. Crossing
+  // their boundaries must not change the paper elsewhere in the same row.
+  const panel = page.locator("#zh .stack-panel").first();
+  const image = panel.locator("img");
+  const source = page.locator('#zh img[data-file$="/stack-source.svg"]');
+  await Promise.all([image, source].map(el => el.evaluate(img => img.decode())));
+  for (const target of [image, source]) {
+    const { x, y } = await target.boundingBox();
+    const clip = { x: Math.ceil(x) + 3, y: Math.ceil(y) + 3, width: 8, height: 8 };
+    const paper = () => page.screenshot({ clip });
+    await page.mouse.move(0, 0);
+    const resting = await paper();
+    await target.hover({ position: { x: 8, y: 8 } });
+    assert((await paper()).equals(resting), "Hover changed the stack background");
+    if (target === image) {
+      await panel.locator("[data-reading]").first().hover();
+      assert((await paper()).equals(resting), "A note highlighted the whole stack");
+    }
+  }
+}
+
 async function measure(scale) {
   // deviceScaleFactor alone does not exercise Gecko's SVG image viewport.
   const browser = await firefox.launch({
@@ -48,6 +70,7 @@ async function measure(scale) {
     for (const width of [1280, 390, 320]) {
       await page.setViewportSize({ width, height: 820 });
       await image.evaluate(i => i.decode());
+      if (width === 1280) await checkStackHover(page);
       const [early, final] = await Promise.all([signature.boundingBox(), image.boundingBox()]);
       for (const key of ["x", "y", "width", "height"]) {
         assert(Math.abs(early[key] - final[key]) < 0.1, "Title moved at " + width + "px");
