@@ -227,8 +227,10 @@ class ActivityViews:
             outer = f'href="{escape(url, quote=True)}"'
         align = "middle" if anchor else "top"
         marked = ' ismap="ismap"' if image_map else ""
-        return (f'<a {outer}><img align="{align}"{marked} src="{src}" width="{width}%" '
-                f'height="{height}" alt="{alt}"></a>')
+        # GitHub gives a bare image height:auto. A picture keeps the row's
+        # explicit height while the SVG is still travelling over the network.
+        return (f'<a {outer}><picture><img align="{align}"{marked} src="{src}" width="{width}%" '
+                f'height="{height}" alt="{alt}"></picture></a>')
 
     def destination(self, key, zh=None):
         language = self.zh if zh is None else zh

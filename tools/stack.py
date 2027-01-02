@@ -223,7 +223,7 @@ def stack_heading(view):
         src = view.prefix + view.assets[key][0]
         sources = "".join(f'<source media="(max-width:{bp}px)" width="{width(w):g}%" '
                           f'height="44" srcset="{src}">' for bp, w in widths)
-        return html.replace("<img ", "<picture>"+sources+"<img ").replace("</a>", "</picture></a>")
+        return html.replace("<picture>", "<picture>" + sources, 1)
     return (segment("stack/index", heading) +
             segment("stack-source", source_label, "https://github.com/vvangce/step-by-step"))
 
@@ -592,7 +592,7 @@ def _render_layout(p, topic, zh, layout, height, up, down):
 
 def topic_row(topic, zh, up=False, down=False):
     """Show every field with its selected technologies and mark only partial rows."""
-    p = Panel(zh)
+    p = Panel(zh, share_labels=True)
     lang = int(not zh)
     desc = [localized(topic["title"], lang)]
     for field, selected in zip(topic["groups"], overview(topic,zh)):

@@ -44,11 +44,21 @@ async function measure(scale) {
     await page.goto(pathToFileURL(resolve(__dirname, "../index.html")).href + "#zh");
     const results = [];
     const image = page.locator('#zh img[data-file$="/hello.svg"]');
-    for (const width of [1280, 390]) {
+    const signature = page.locator("#zh .signature");
+    for (const width of [1280, 390, 320]) {
       await page.setViewportSize({ width, height: 820 });
       await image.evaluate(i => i.decode());
+      const [early, final] = await Promise.all([signature.boundingBox(), image.boundingBox()]);
+      for (const key of ["x", "y", "width", "height"]) {
+        assert(Math.abs(early[key] - final[key]) < 0.1, "Title moved at " + width + "px");
+      }
       results.push(...await inkBounds(image, width < 600));
     }
+    // The placeholder is a valid image too. Check the actual file after scrolling.
+    const calendar = page.locator('#zh img[data-file$="/contributions.svg"]');
+    await calendar.scrollIntoViewIfNeeded();
+    await page.waitForFunction(img => img.currentSrc === img.src && img.complete && img.naturalWidth > 0,
+      await calendar.elementHandle());
     return results.flat();
   } finally {
     await browser.close();
@@ -61,7 +71,7 @@ async function measure(scale) {
   for (const scale of [2, 1.5]) {
     const result = await measure(scale);
     result.forEach((value, i) => {
-      const part = ["desktop title", "desktop book", "mobile title", "mobile book"][i >> 1];
+      const part = ["1280px", "390px", "320px"][i >> 2] + (i & 2 ? " book" : " title");
       assert(Math.abs(value - base[i]) < .018,
         scale + "x " + part + (i % 2 ? " height " : " width ") + value + " vs 1x " + base[i]);
     });

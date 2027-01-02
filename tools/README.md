@@ -91,7 +91,9 @@ SVG 根元素的宽度用 `100%`，高度填这行实际占用的像素数，和
 
 Firefox 开启显示缩放时，图片占用的行高可能完全正确，里面的字和插图却被拉长。[graphics.py](./graphics.py) 的 `panel_layout()` 根据图片实际宽高比和行高还原绘图宽度，让横纵坐标等比缩放。布局断点也按同一宽高比判断。新增图块沿用 `Panel.finish()`。手工维护的 `hello.svg`、`archive.svg`、`housing.svg` 要保留同样的外层尺寸容器和内层绘图区。
 
-改排版后，在 Firefox 和 Edge 里分别看 GitHub 主页和 Pages，检查标题句点、插图和语言圆环，再点星号核对笔记。可选的 `node tools/test_firefox.cjs` 需要 Playwright 和它的 Firefox 浏览器。它在独立测试环境里设置 Firefox 自身的显示缩放，对比桌面和窄屏在 1 倍、1.5 倍、2 倍下的实际截图。只改 Playwright 的 `deviceScaleFactor` 会漏掉这类变形。日常离线更新仍只需要 Python 标准库。
+改排版后，在 Firefox 和 Edge 里分别看 GitHub 主页和 Pages，检查标题字形、插图和语言圆环，再点星号核对笔记。可选的 `node tools/test_firefox.cjs` 需要 Playwright 和它的 Firefox 浏览器。它在独立测试环境里设置 Firefox 自身的显示缩放，对比桌面和窄屏在 1 倍、1.5 倍、2 倍下的实际截图。只改 Playwright 的 `deviceScaleFactor` 会漏掉这类变形。日常离线更新仍只需要 Python 标准库。
+
+**限速回归。** 用本地 HTTP 服务分别打开 `index.html`、`index.html#en` 和 `index.html#zh-note-ssh`。禁用缓存并限速，看首屏图片请求是否集中在当前语言，标题和插图到齐时字形有没有移动。展开年份、更早动态并切换语言后，确认相应图片能显示。打包版 `file://` 也应能独立打开。详细原理见[维护约定](../AGENTS.md#慢网下的首屏)。
 
 中英文 README、历年贡献列表和各年度页共用图表数据。每行内容的宽度合计为 90%，右边留出 GitHub 原生折叠标记的位置。相邻链接之间不要插入空格，保留普通行末尾的 `&emsp;`。脚本会改写两组 HTML 注释标记内的项目入口和统计图，并重建年份列表和年度页。
 

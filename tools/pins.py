@@ -185,18 +185,19 @@ def render_pins(root, result, repos, lang):
         raise ValueError("Please supply one to six public owner/repo names.")
     label = f"assets/{lang}/pin-label.svg"
     result[root/label] = _pin_heading(lang)
-    lead = [f'<a name="pin-label"><img align="top" src="./{label}" width="13%" height="44" alt="Pinned"></a>']
+    lead = [f'<a name="pin-label"><picture><img align="top" src="./{label}" '
+            'width="13%" height="44" alt="Pinned"></picture></a>']
     shares = [17, 28] if len(repos) > 1 else [45]
     for index, (slug, share) in enumerate(zip(repos, shares)):
         key = ILLUSTRATIONS[slug][0] if slug in ILLUSTRATIONS else "slot-" + str(index+1)
         asset = f"assets/{lang}/pin-{key}.svg"
         svg, alt = _header_pin(root, lang, slug, index == 0, share)
         result[root/asset] = svg
-        lead.append(f'<a href="https://github.com/{slug}" title="{escape(slug)}"><img align="top" '
-                    f'src="./{asset}" width="{share}%" height="44" alt="{escape(alt)}"></a>')
+        lead.append(f'<a href="https://github.com/{slug}" title="{escape(slug)}"><picture><img align="top" '
+                    f'src="./{asset}" width="{share}%" height="44" alt="{escape(alt)}"></picture></a>')
     target, switch_label = ("./README.en.md", "EN") if lang == "zh" else ("./README.md", "简中")
-    lead.append(f'<a href="{target}"><img align="top" src="./assets/{lang}/language.svg" '
-                f'width="32%" height="44" alt="{switch_label}"></a>')
+    lead.append(f'<a href="{target}"><picture><img align="top" src="./assets/{lang}/language.svg" '
+                f'width="32%" height="44" alt="{switch_label}"></picture></a>')
     rows = ["".join(lead)+"&emsp;<br>"]
     # If more repositories are pinned, keep them in GitHub order under the bar.
     for start in range(2, len(repos), 2):
@@ -211,7 +212,7 @@ def render_pins(root, result, repos, lang):
                 asset = f"assets/pins/{slug.replace('/', '--')}.svg"
                 result[root/asset] = folder(slug)
                 title = slug
-            links.append(f'<a href="https://github.com/{slug}"><img align="top" src="./{asset}" '
-                         f'width="{90//len(pair)}%" height="60" alt="{escape(title)} ↗"></a>')
+            links.append(f'<a href="https://github.com/{slug}"><picture><img align="top" src="./{asset}" '
+                         f'width="{90//len(pair)}%" height="60" alt="{escape(title)} ↗"></picture></a>')
         rows.append("".join(links)+"&emsp;<br>")
     return "\n".join(rows)

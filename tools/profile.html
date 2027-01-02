@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>vvangce</title>
+  <script>
+    // Pick a single language before the first image can enter the viewport.
+    if(/^#en(?:-|$)/.test(location.hash))document.documentElement.lang='en';
+  </script>
   <style>
     @font-face{font-family:PaperLatin;font-weight:300 800;font-display:swap;src:url("./tools/PaperLatin.woff2") format("woff2")}
     @font-face{font-family:PaperSC;font-weight:300 800;font-display:swap;src:url("./tools/PaperSC.woff2") format("woff2")}
@@ -20,9 +24,14 @@
     h1 span{color:var(--muted)}
     article{display:flow-root;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     article[hidden], [hidden]{display:none!important}
+    html[lang="en"] #zh,html[lang="zh-CN"] #en{display:none}
     article>div{padding:0;margin:0;overflow-wrap:break-word;position:relative;isolation:isolate}
     article>div::before{content:"";position:absolute;z-index:-1;inset:0 5%;border-radius:10px 10px 0 0;background:#f8f6ef}
     article img{max-width:100%;box-sizing:content-box}
+    /* Two identically sized images round fractional widths the same way.
+       The full illustration covers the lettering when its download finishes. */
+    article .signature{position:absolute;left:5%;z-index:-1;pointer-events:none}
+    article .signature+img{color:transparent}
     article{container-type:inline-size}
     /* Scale both halves of the legend together, leaving 4.5% beyond the link. */
     article>div{--repository:clamp(67px,min(26.1%,10.5% + 50px),95px)}
@@ -237,6 +246,22 @@
     <!--ZH-->
     <!--EN-->
   </main>
+  <script>
+    // Let the top rows finish before the calendar and activity compete for bandwidth.
+    // Removing the temporary source restores the real, sized img (also the no-JS default).
+    const lowerRows=document.querySelectorAll('picture[data-nearby] img');
+    function revealRow(image){image.previousElementSibling?.remove()}
+    if('IntersectionObserver' in window){
+      const nearby=new IntersectionObserver((entries,observer)=>{
+        for(const entry of entries){
+          if(!entry.isIntersecting)continue;
+          observer.unobserve(entry.target);
+          revealRow(entry.target);
+        }
+      },{rootMargin:'160px 0px'});
+      lowerRows.forEach(image=>nearby.observe(image));
+    }else lowerRows.forEach(revealRow);
+  </script>
   <dialog id="notes" aria-labelledby="notebook-title">
     <header>
       <h2 id="notebook-title">技术栈</h2>
@@ -276,8 +301,8 @@
     const clearCharts=[];
     function makeInteractive(image){
       if(!Element.prototype.attachShadow||!CSS.supports('container-type','inline-size'))return;
-      const bytes=Uint8Array.from(atob(image.getAttribute('src').split(',')[1]),ch=>ch.charCodeAt(0));
-      const xml=new DOMParser().parseFromString(new TextDecoder().decode(bytes),'image/svg+xml');
+      const src=image.getAttribute('src');
+      const xml=new DOMParser().parseFromString(decodeURIComponent(src.slice(src.indexOf(',')+1)),'image/svg+xml');
       const svg=document.importNode(xml.documentElement,true);
       // The SVG is its own size container, both as an image and in this shadow root.
       const data=svg.querySelector('.data');
@@ -369,7 +394,6 @@
         e.preventDefault();
       });
     }
-    document.querySelectorAll('img[data-file$="/languages.svg"]').forEach(makeInteractive);
     const reader=$('#reading'), {cards,questions}=JSON.parse($('#study-cards').textContent);
     const geometry=JSON.parse($('#study-geometry').textContent);
     const hasNote=key=>Object.prototype.hasOwnProperty.call(cards,key);
@@ -839,7 +863,10 @@
       const wanted=/^\d{4}$/.test(parts[1])?parts[1]:'recent';
       const year=document.querySelector('[data-chart="'+wanted+'"]')?wanted:'recent';
       activeYear=year;
+      document.documentElement.lang=en?'en':'zh-CN';
       $('#en').hidden=!en;$('#zh').hidden=en;
+      const plot=$(en?'#en':'#zh').querySelector('img[data-file$="/languages.svg"]');
+      if(plot&&!plot.hidden)makeInteractive(plot);
       for(const update of positionNotes[en?'en':'zh'])update();
       for(const panel of document.querySelectorAll('article [data-chart],article [data-timeline]')){
         panel.hidden=(panel.dataset.chart||panel.dataset.timeline)!==year;
@@ -855,7 +882,6 @@
         else a.removeAttribute('aria-current');
       }
       for(const picker of document.querySelectorAll('.year-picker'))picker.open=false;
-      document.documentElement.lang=en?'en':'zh-CN';
       for(const a of document.querySelectorAll('article [data-reading],#notes [data-reading]')){
         const locale=a.closest('article')?.id||a.closest('[data-book]').dataset.book;
         noteLink(a,locale,a.dataset.reading);

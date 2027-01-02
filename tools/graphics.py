@@ -78,9 +78,10 @@ def measure(label, size):
 
 class Panel:
     """Use the same Source Serif and Noto Serif outlines in every browser."""
-    def __init__(self, zh):
+    def __init__(self, zh, *, share_labels=False):
         self.zh = zh
         self.shapes = {}
+        self.labels = {} if share_labels else None
         self.css = []
         self.items = []
 
@@ -103,8 +104,14 @@ class Panel:
                 self.shapes[key] = glyph["d"]
                 uses.append(f'<use xlink:href="#{key}" x="{offset:g}"/>')
             offset += glyph["w"]
+        body = "".join(uses)
+        # Responsive stack variants repeat each name at different sizes.
+        # Share only its outlines. The outer group keeps its own hit bounds.
+        if self.labels is not None and len(uses) > 1:
+            name = self.labels.setdefault(body, f"w{len(self.labels)}")
+            body = f'<use xlink:href="#{name}"/>'
         return (f'<g transform="translate({x:g} {y:g}) scale({size/100:.6g})" '
-                f'fill="{color}">{"".join(uses)}</g>')
+                f'fill="{color}">{body}</g>')
 
     def heading(self, icon, title, meta=None, compact=None, y=22, *, linked=True):
         size = 15.4 if self.zh else 16.4
@@ -135,6 +142,8 @@ class Panel:
     def finish(self, height, desc, round_right=False, *, round_left=False):
         assert height % 4 == 0
         paths = "".join(f'<path id="{name}" d="{d}"/>' for name, d in self.shapes.items())
+        if self.labels:
+            paths += "".join(f'<g id="{name}">{body}</g>' for body, name in self.labels.items())
         paper = (f'<rect x="-5%" y="-10%" width="110%" height="120%" fill="{PAPER}" '
                  'shape-rendering="crispEdges"/>')
         if round_right or round_left:
